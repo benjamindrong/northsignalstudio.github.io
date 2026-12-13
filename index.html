@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="North Signal Studio builds focused, privacy-conscious software including MyRAM and Lifeline.">
+    <meta name="description" content="North Signal Studio builds focused, privacy-conscious software including MyRAM, Lifeline, Timerline and Homepage Dashboard.">
     <title>North Signal Studio</title>
     <link rel="icon" type="image/png" href="icon.png">
 <style>
@@ -50,6 +50,26 @@
         padding: 20px;
         border: 1px solid #ddd;
         border-radius: 12px;
+    }
+
+    .app-heading {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .app-heading img {
+        width: 72px;
+        height: 72px;
+        border-radius: 16px;
+        object-fit: contain;
+        flex: 0 0 72px;
+    }
+
+    .app-heading h3 {
+        margin: 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .app-card p:last-child {
@@ -101,9 +121,12 @@
 <h2>Apps</h2>
 <div class="apps">
     <section class="app-card">
-        <h3>MyRAM</h3>
+        <div class="app-heading">
+            <img src="assets/apps/myram.png" alt="" width="72" height="72">
+            <h3>MyRAM</h3>
+        </div>
         <p>
-            A local-first note-taking app designed to keep important information visible instead of buried inside your notes.
+            Local-first notes that keep important information visible and synchronized.
         </p>
         <p>
             Pinned Highlights keep the things that matter most where you can find them quickly.
@@ -111,7 +134,10 @@
     </section>
 
     <section class="app-card">
-        <h3>Lifeline</h3>
+        <div class="app-heading">
+            <img src="assets/apps/lifeline.png" alt="" width="72" height="72">
+            <h3>Lifeline</h3>
+        </div>
         <p>
             A private personal health-management app designed to help individuals organize health information from authorized healthcare sources.
         </p>
@@ -119,6 +145,23 @@
             Lifeline is built around a local-only privacy model for private health state, with no North Signal Studio cloud database for personal health records.
         </p>
         <p><a href="lifeline.html">Learn more about Lifeline</a></p>
+    </section>
+    <section class="app-card">
+        <div class="app-heading">
+            <img src="assets/apps/timerline.png" alt="" width="72" height="72">
+            <h3>Timerline</h3>
+        </div>
+        <p>Independent, named stopwatches and countdown timers with digital and analog displays.</p>
+        <p>Keep track of multiple activities with timers designed to stay in view while you work.</p>
+    </section>
+
+    <section class="app-card">
+        <div class="app-heading">
+            <img src="assets/apps/homepage-dashboard.png" alt="" width="72" height="72">
+            <h3>Homepage Dashboard</h3>
+        </div>
+        <p>A project management and development workspace for organizing work, tracking progress and reviewing pull requests.</p>
+        <p>Built for internal development workflows at North Signal Studio.</p>
     </section>
 </div>
 
