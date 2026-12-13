@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="ticket-flight-board-icon.svg">
 <style>
   :root {
-    color-scheme: dark;
+    color-scheme: light dark;
     --bg: #0e100f;
     --panel: #151816;
     --panel-2: #101310;
@@ -23,7 +23,42 @@
     --done: #8fd694;
     --unknown: #d7d2c3;
     --focus: #fff1a8;
+    --control-border: #697069;
+    --picker-border: #777e77;
+    --scroll-thumb: #4c544d;
+    --row-alt: #121512;
+    --row-hover: #181d19;
+    --key-text: #fff7d3;
+    --extra-text: #c8c8bc;
+    --counts-text: #cacbbf;
     --row-height: 38px;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #fbfcfd;
+      --panel: #eef2f5;
+      --panel-2: #f4f6f8;
+      --line: #c4ced7;
+      --line-soft: #dde3e8;
+      --text: #20242a;
+      --muted: #5d6873;
+      --todo: #256886;
+      --progress: #8a5a00;
+      --review: #6e4aa8;
+      --blocked: #b42318;
+      --done: #18723c;
+      --unknown: #59636d;
+      --focus: #1667c5;
+      --control-border: #8f9ba6;
+      --picker-border: #8f9ba6;
+      --scroll-thumb: #8f9ba6;
+      --row-alt: #f7f9fa;
+      --row-hover: #eef4f8;
+      --key-text: #695100;
+      --extra-text: #5c6670;
+      --counts-text: #39434c;
+    }
   }
 
   * { box-sizing: border-box; }
@@ -106,7 +141,7 @@
   .project-control select {
     max-width: 142px;
     height: 28px;
-    border: 1px solid #697069;
+    border: 1px solid var(--control-border);
     border-radius: 0;
     padding: 0 26px 0 7px;
     color: var(--text);
@@ -124,7 +159,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #777e77;
+    border: 1px solid var(--picker-border);
     padding: 0 8px;
     color: var(--text);
     background: transparent;
@@ -178,12 +213,12 @@
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #4c544d transparent;
+    scrollbar-color: var(--scroll-thumb) transparent;
   }
 
   .rows::-webkit-scrollbar { width: 8px; }
   .rows::-webkit-scrollbar-track { background: transparent; }
-  .rows::-webkit-scrollbar-thumb { background: #4c544d; }
+  .rows::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }
 
   .ticket-row {
     position: relative;
@@ -197,9 +232,9 @@
     line-height: 1.1;
   }
 
-  .ticket-row:nth-child(even) { background: #121512; }
+  .ticket-row:nth-child(even) { background: var(--row-alt); }
   .ticket-row[data-clickable="true"] { cursor: pointer; }
-  .ticket-row[data-clickable="true"]:hover { background: #181d19; }
+  .ticket-row[data-clickable="true"]:hover { background: var(--row-hover); }
 
   .ticket-row[data-attention="true"]::before {
     content: "";
@@ -220,7 +255,7 @@
 
   .key {
     font-weight: 900;
-    color: #fff7d3;
+    color: var(--key-text);
   }
 
   .summary {
@@ -228,7 +263,7 @@
   }
 
   .extra {
-    color: #c8c8bc;
+    color: var(--extra-text);
   }
 
   .status {
@@ -302,7 +337,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: #cacbbf;
+    color: var(--counts-text);
   }
 
   .error { color: var(--blocked); }
