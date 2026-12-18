@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Review-only page: kept out of search results and out of site navigation. -->
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <title>Timerline foreground service demonstration — North Signal Studio</title>
+    <link rel="icon" type="image/png" href="../../icon.png">
+<style>
+    body {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 0 20px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.6;
+    }
+
+    video {
+        display: block;
+        width: 100%;
+        max-width: 420px;
+        max-height: 85vh;
+        margin: 24px auto;
+        background: #000;
+        border-radius: 12px;
+    }
+</style>
+    <link rel="stylesheet" href="../../assets/studio-theme.css">
+</head>
+<body>
+
+<h1>Timerline foreground service demonstration</h1>
+
+<p>
+    This recording shows Timerline on Android running a countdown timer. The app's foreground
+    service keeps the countdown running from the lock screen and notification shade, then plays the
+    audible completion alarm. The alarm is stopped from the notification's Stop Alarm action.
+    Turn on sound to hear the alarm.
+</p>
+
+<video controls playsinline preload="metadata" width="1080" height="2340">
+    <source src="../../assets/timerline/timerline-foreground-service-demo.mp4" type="video/mp4">
+    <a href="../../assets/timerline/timerline-foreground-service-demo.mp4">Download the demonstration video (MP4)</a>
+</video>
+
+<p>
+    <a href="../../assets/timerline/timerline-foreground-service-demo.mp4">Open the video file directly (MP4, 24 seconds)</a>
+</p>
+
+</body>
+</html>
