@@ -1,0 +1,862 @@
+{
+  "timerline": {
+    "note": "Recorded on the app’s existing iPhone, Android and Mac builds. The desktop screenshot uses an earlier verified capture.",
+    "cover": "timerline-iphone-analog",
+    "assets": [
+      {
+        "id": "timerline-iphone-timers-demo",
+        "type": "video",
+        "platform": "iOS",
+        "alt": "Timerline on iPhone offers stopwatches and countdowns.",
+        "files": [
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-timers-demo.mp4",
+            "sha256": "88f865b1a95429b5f85c99ce3520a32c9424ac33c9f77ae92dcf629954da667b",
+            "size_bytes": 1347854,
+            "width": 720,
+            "height": 1564
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-timers-demo.webp",
+            "sha256": "8659f9f31192eff75f72eed691732ed6c1c20efc51096713956ba0c015f33b51",
+            "size_bytes": 43548,
+            "width": 720,
+            "height": 1564
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-timers-demo.en.vtt",
+            "sha256": "ae73f1ae847e02182033d7cabbeec2e69fba983507ae503bbcd1612a2b996c8b",
+            "size_bytes": 419
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-timers-demo.txt",
+            "sha256": "47b4f015eb84550a0bafec763eacf56e5957dec1e549ed9ab130c8490ce1f92a",
+            "size_bytes": 359
+          }
+        ],
+        "title": "Create and manage independent timers"
+      },
+      {
+        "id": "timerline-mac-analog",
+        "type": "image",
+        "platform": "macOS",
+        "alt": "Workout stopwatch window on Mac with an analog watch face",
+        "files": [
+          {
+            "path": "assets/portfolio-media/timerline/timerline-mac-analog-407w.webp",
+            "sha256": "b7fb2b85e6a319956a50fe23c9fe821cc6d8a7db787cbe0645fa7873b4d8ca7f",
+            "size_bytes": 26258,
+            "width": 407,
+            "height": 790
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-mac-analog-407w.png",
+            "sha256": "582578f591ac9324e2fd5bb4923603892aef890bb579613bc1e70741791cddbb",
+            "size_bytes": 87983,
+            "width": 407,
+            "height": 790
+          }
+        ],
+        "title": "Analog stopwatch"
+      },
+      {
+        "id": "timerline-android-timers",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Timerline on Android with Focus Session and Tea Break countdowns and a Workout stopwatch",
+        "files": [
+          {
+            "path": "assets/portfolio-media/timerline/timerline-android-timers-480w.webp",
+            "sha256": "89974dd3a1839b91defc25bd48607bd6b8fa00ff1f07ab2e93442754e82e5369",
+            "size_bytes": 22446,
+            "width": 480,
+            "height": 888
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-android-timers-960w.webp",
+            "sha256": "08539c33cee4133f2d17c71f98f9373c929a1ec69e3ce9c7604d19a727f8f2a4",
+            "size_bytes": 50228,
+            "width": 960,
+            "height": 1776
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-android-timers-960w.png",
+            "sha256": "a60060395394c090954bbd57b7099c8c9df0ebd00222306a4f9ff6bd66a0b38a",
+            "size_bytes": 236540,
+            "width": 960,
+            "height": 1776
+          }
+        ],
+        "title": "Timer overview"
+      },
+      {
+        "id": "timerline-android-countdown",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Expanded 25-minute Focus Session countdown on Android with completion sound choice",
+        "files": [
+          {
+            "path": "assets/portfolio-media/timerline/timerline-android-countdown-480w.webp",
+            "sha256": "472e589efa754ccb21d0b8c77ef998d87120a5bee40295b09176e5cc72811f4c",
+            "size_bytes": 22284,
+            "width": 480,
+            "height": 888
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-android-countdown-960w.webp",
+            "sha256": "d81b2e929fb7e2f2a041ef9edea0b1ef57fb74c4f9ea4c0f6eb7bd16e6773494",
+            "size_bytes": 50314,
+            "width": 960,
+            "height": 1776
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-android-countdown-960w.png",
+            "sha256": "ef892d39c41b764eaf35555b7dd975ad90fb568f32318ebfb89d84bafcfde2cd",
+            "size_bytes": 228447,
+            "width": 960,
+            "height": 1776
+          }
+        ],
+        "title": "Focus countdown"
+      },
+      {
+        "id": "timerline-android-analog",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Workout stopwatch on Android in dark theme, paused at six seconds on an analog watch face",
+        "files": [
+          {
+            "path": "assets/portfolio-media/timerline/timerline-android-analog-480w.webp",
+            "sha256": "8775894ea1cd4980a97b4367b0886324b2a3a739ede7e50d603bb98b5024a892",
+            "size_bytes": 33354,
+            "width": 480,
+            "height": 888
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-android-analog-960w.webp",
+            "sha256": "285d2c32478852ea10bb688ba6305c201db19a652855d8bcabf8e90dcb08824e",
+            "size_bytes": 71516,
+            "width": 960,
+            "height": 1776
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-android-analog-960w.png",
+            "sha256": "46c640c6d869f9623aa45589aff4862ec8af59b7eb1551ab8cd01656511e0e96",
+            "size_bytes": 495062,
+            "width": 960,
+            "height": 1776
+          }
+        ],
+        "title": "Analog stopwatch"
+      },
+      {
+        "id": "timerline-iphone-timers",
+        "type": "image",
+        "platform": "iOS",
+        "alt": "Timerline on iPhone with two countdowns and a stopwatch",
+        "files": [
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-timers-480w.webp",
+            "sha256": "4c074e411510520c20150ecddceea5c226cf562349b2ca8a65f7e55d09a776f0",
+            "size_bytes": 28382,
+            "width": 480,
+            "height": 1043
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-timers-960w.webp",
+            "sha256": "1b33c65ced13146a3dbfad0bce6fa65fa0d8d1595258c65118fe71ce809b37d8",
+            "size_bytes": 66042,
+            "width": 960,
+            "height": 2086
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-timers-960w.png",
+            "sha256": "de161176b8a970cf0c5a1b5d05b178dde78e346243745144fb60d6d832c5a9d1",
+            "size_bytes": 292629,
+            "width": 960,
+            "height": 2086
+          }
+        ],
+        "title": "Timer overview"
+      },
+      {
+        "id": "timerline-iphone-countdown",
+        "type": "image",
+        "platform": "iOS",
+        "alt": "Expanded Focus Session countdown on iPhone with completion sound choice",
+        "files": [
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-countdown-480w.webp",
+            "sha256": "18a01e38572891a09d5559eb813cd99871c9972daf1dcbe526a32d5094e313a0",
+            "size_bytes": 28200,
+            "width": 480,
+            "height": 1043
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-countdown-960w.webp",
+            "sha256": "9bf80fabadc18b9cf486772b203f35c1bb33dcfb6cd110b20e916f6d3afc1e0d",
+            "size_bytes": 66046,
+            "width": 960,
+            "height": 2086
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-countdown-960w.png",
+            "sha256": "7f345a7509ccd5d5f221989c14fa598fd22fa794dc9326b68f833ca4cde65480",
+            "size_bytes": 290510,
+            "width": 960,
+            "height": 2086
+          }
+        ],
+        "title": "Focus countdown"
+      },
+      {
+        "id": "timerline-iphone-analog",
+        "type": "image",
+        "platform": "iOS",
+        "alt": "Stopwatch on iPhone shown on an analog watch face with a digital readout",
+        "files": [
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-analog-480w.webp",
+            "sha256": "61d1f1b41112e242ea30e9baef76b98824fc1833aa2509e3ffdb4569841d5d74",
+            "size_bytes": 32464,
+            "width": 480,
+            "height": 1043
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-analog-960w.webp",
+            "sha256": "ff599b9bd746ddba2a869de4814458d9e04ad65e6f4d2e0437896b31d67e7374",
+            "size_bytes": 72182,
+            "width": 960,
+            "height": 2086
+          },
+          {
+            "path": "assets/portfolio-media/timerline/timerline-iphone-analog-960w.png",
+            "sha256": "732e60557a572baa74876db76daf0ec6c3d0a0721413e0b96aaebb179c03f177",
+            "size_bytes": 415146,
+            "width": 960,
+            "height": 2086
+          }
+        ],
+        "title": "Analog stopwatch"
+      }
+    ]
+  },
+  "myram": {
+    "note": "Real app interactions with fictional notes. The 34-second side-by-side capture shows text and pins crossing in both directions. Android synchronization is not demonstrated.",
+    "cover": "myram-iphone-pinned-highlights",
+    "assets": [
+      {
+        "id": "myram-iphone-mac-sync-demo",
+        "type": "video",
+        "platform": "iPhone + Mac",
+        "alt": "Side-by-side iPhone and Mac: note text and pinned highlights visibly synchronize in both directions.",
+        "files": [
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-mac-sync-demo.en.vtt",
+            "sha256": "35cd573f4ff38aa7b9bfe0290d1a1e74d820c2e7491089e79b30812fe2ae8649",
+            "size_bytes": 602
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-mac-sync-demo.txt",
+            "sha256": "d247cb04af9ec2c3ae60126ea8cb700cc91d39af855fabb46390dfc5af4ae2ab",
+            "size_bytes": 652
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-mac-sync-demo.webp",
+            "sha256": "3376b834373994bc9f0909e0e30091967a1d2216f134993ea7036b612a4dab98",
+            "size_bytes": 42060,
+            "width": 1920,
+            "height": 1080
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-mac-sync-demo.mp4",
+            "sha256": "d86042abd88256d2c07a762cc9aa0a610740c4e543bbf81f681ec9209ca414e2",
+            "size_bytes": 567488,
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "title": "Text and pinned highlights across iPhone and Mac"
+      },
+      {
+        "id": "myram-iphone-notes-demo",
+        "type": "video",
+        "platform": "iOS",
+        "alt": "MyRAM keeps short notes in one list.",
+        "files": [
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-notes-demo.mp4",
+            "sha256": "0f2e94d615cc5108c7982ded5b42faaffa0a982061afc695fa8e935b179deff3",
+            "size_bytes": 965558,
+            "width": 720,
+            "height": 1564
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-notes-demo.webp",
+            "sha256": "ab506c8b368809b94a5501e240012f25c43b86a35c9199563b8aacab5c734e1e",
+            "size_bytes": 35028,
+            "width": 720,
+            "height": 1564
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-notes-demo.en.vtt",
+            "sha256": "4a8ea2f27dfe50b88b86dc272e0123a16d230bdeb8d6a338f79f37d680567c52",
+            "size_bytes": 549
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-notes-demo.txt",
+            "sha256": "ca5eb0c25b6083c20ca440ea0b7e6fc208eac2f04e4ee5dc8e2462667072e6ec",
+            "size_bytes": 435
+          }
+        ],
+        "title": "Capture and pin notes"
+      },
+      {
+        "id": "myram-iphone-mac-sync",
+        "type": "image",
+        "platform": "iPhone + Mac",
+        "alt": "MyRAM on an iPhone and a Mac showing the same fictional garden note with the same two pinned lines",
+        "files": [
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-mac-sync-1600w.png",
+            "sha256": "7626a7bae87561ae3b8d6375dfca9e6d2ddee8f6fbca18c1b3da5e3d2f696e89",
+            "size_bytes": 172046,
+            "width": 1600,
+            "height": 900
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-mac-sync-1600w.webp",
+            "sha256": "a76f42c343d086a5a56d8571a11391a07f446a9a17e92ede35bd615af72d9d75",
+            "size_bytes": 31480,
+            "width": 1600,
+            "height": 900
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-mac-sync-800w.webp",
+            "sha256": "e803b03d5861feac517d66f53542327dbd2f74b20be69206ebea26e1d54a43f4",
+            "size_bytes": 12476,
+            "width": 800,
+            "height": 450
+          }
+        ],
+        "title": "Matching note and highlights"
+      },
+      {
+        "id": "myram-iphone-notes",
+        "type": "image",
+        "platform": "iOS",
+        "alt": "MyRAM note list on iPhone with pinned highlights shown on the Weekend garden plan note",
+        "files": [
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-notes-480w.webp",
+            "sha256": "723ffd2d9d39cec94fc44979a59cc0db7c7f686f14b86fb9fcac238ebc331e8c",
+            "size_bytes": 17840,
+            "width": 480,
+            "height": 1043
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-notes-960w.webp",
+            "sha256": "4b6ee993fef1afe40eb6f90f08dbd22fef2dbf3218a9fa3b8b0b7c1f554094e5",
+            "size_bytes": 42040,
+            "width": 960,
+            "height": 2085
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-notes-960w.png",
+            "sha256": "e239737f39c1e09c623235945486ab27302f2d9917f13be1a8724222b7f604a1",
+            "size_bytes": 214321,
+            "width": 960,
+            "height": 2085
+          }
+        ],
+        "title": "Notes list"
+      },
+      {
+        "id": "myram-iphone-pinned-highlights",
+        "type": "image",
+        "platform": "iOS",
+        "alt": "MyRAM editor on iPhone with two pinned highlights above the note text",
+        "files": [
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-pinned-highlights-480w.webp",
+            "sha256": "e8f491e20b0019b41753e6941dc8173752eac0e148e458ebe793ecf72a1a4e8b",
+            "size_bytes": 21100,
+            "width": 480,
+            "height": 1043
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-pinned-highlights-960w.webp",
+            "sha256": "ae70864ef7d670f48c7d3702b88b15fcbcbdc74e278ce01bce55e5e5c9099855",
+            "size_bytes": 46840,
+            "width": 960,
+            "height": 2085
+          },
+          {
+            "path": "assets/portfolio-media/myram/myram-iphone-pinned-highlights-960w.png",
+            "sha256": "765f25f9b0719ff65cc6defe5d018767b4c9b8587bf8674ecf00428f2e8a1799",
+            "size_bytes": 274969,
+            "width": 960,
+            "height": 2085
+          }
+        ],
+        "title": "Pinned highlights"
+      }
+    ]
+  },
+  "lifeline": {
+    "note": "Recorded on an isolated Android sandbox with fictional health actions. Medication import and provider sign-in are not demonstrated.",
+    "cover": "lifeline-android-dashboard",
+    "assets": [
+      {
+        "id": "lifeline-android-actions-demo",
+        "type": "video",
+        "platform": "Android",
+        "alt": "The Lifeline dashboard, shown with fictional data only.",
+        "files": [
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-actions-demo.mp4",
+            "sha256": "4b698ddf1f18530c448c58a4444741e3ed747c6977e49586266c98943515040b",
+            "size_bytes": 1593764,
+            "width": 720,
+            "height": 1600
+          },
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-actions-demo.webp",
+            "sha256": "5579b775c408f3a21407656fa49d2d04adb016f9924c708bfc1b4101ddda1081",
+            "size_bytes": 72050,
+            "width": 720,
+            "height": 1600
+          },
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-actions-demo.en.vtt",
+            "sha256": "b6d67d2fc5618adcfcdb0a0d683487cb7c2bccdb8345357d6facf40fc126284b",
+            "size_bytes": 784
+          },
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-actions-demo.txt",
+            "sha256": "d139cdddaa6c840e9b4514b31ee1251376b10bec94d8f05af497bad6086a77fd",
+            "size_bytes": 577
+          }
+        ],
+        "title": "Organize fictional health actions"
+      },
+      {
+        "id": "lifeline-android-dashboard",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Lifeline dashboard on Android with fictional open actions and upcoming scheduled checks",
+        "files": [
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-dashboard-480w.webp",
+            "sha256": "195ca8426119f6761928d295c471875605a7a767047e90e082d97f58f3205b1f",
+            "size_bytes": 42750,
+            "width": 480,
+            "height": 1067
+          },
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-dashboard-960w.webp",
+            "sha256": "30d153173234dbb2e4a089a03beab6ba3c6fddea850b40ab43d08fd9e352471d",
+            "size_bytes": 89000,
+            "width": 960,
+            "height": 2134
+          },
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-dashboard-960w.png",
+            "sha256": "2b2949b034fd4e91d4717ddb8af96bb179a9539b4f2d433d9c40a0689e34ba67",
+            "size_bytes": 439405,
+            "width": 960,
+            "height": 2133
+          }
+        ],
+        "title": "Action dashboard"
+      },
+      {
+        "id": "lifeline-android-actions",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Lifeline action list on Android with fictional notes and scheduled checks",
+        "files": [
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-actions-480w.webp",
+            "sha256": "0e38ffb68f94eb60cf59c4d5f3dee5843d547072130f252d71507ae484b0a850",
+            "size_bytes": 45318,
+            "width": 480,
+            "height": 1067
+          },
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-actions-960w.webp",
+            "sha256": "f3632dd61afbf2e2ee480535ddfd41543e43288ae4f2e5c16f296a1239b35aaa",
+            "size_bytes": 92718,
+            "width": 960,
+            "height": 2134
+          },
+          {
+            "path": "assets/portfolio-media/lifeline/lifeline-android-actions-960w.png",
+            "sha256": "bc3f31d7db66c8838d43d2b55caeec53a3c79b3adc3cbd30c81f4fdf7ad3aff1",
+            "size_bytes": 453997,
+            "width": 960,
+            "height": 2133
+          }
+        ],
+        "title": "Action list"
+      }
+    ]
+  },
+  "runline": {
+    "note": "Recorded on an isolated Android build with fictional event entries and results. Photo/video attachment workflows are not demonstrated.",
+    "cover": "runline-android-live",
+    "assets": [
+      {
+        "id": "runline-android-results-demo",
+        "type": "video",
+        "platform": "Android",
+        "alt": "Runline on event day, with a fictional event and drivers.",
+        "files": [
+          {
+            "path": "assets/portfolio-media/runline/runline-android-results-demo.mp4",
+            "sha256": "5460315bf45640c240a093fefe57fb17324850db0bbfe3ccad08d1fad1cb9e75",
+            "size_bytes": 748453,
+            "width": 720,
+            "height": 1600
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-results-demo.webp",
+            "sha256": "c69e46c006f5708019903c5e04d589b38829e5bf626f111bc12b3c57f40da274",
+            "size_bytes": 24914,
+            "width": 720,
+            "height": 1600
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-results-demo.en.vtt",
+            "sha256": "0e879e246768e5d3b72c8505d60bc0cf9c9b4cdf5607fbcf3ceb90383f65d804",
+            "size_bytes": 584
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-results-demo.txt",
+            "sha256": "1e2787f98a3f77f3cc4045560b02607d29f5e9c3f655263b581d89cd1c52c521",
+            "size_bytes": 426
+          }
+        ],
+        "title": "Manage fictional event results"
+      },
+      {
+        "id": "runline-android-live",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Runline live screen on Android for the fictional Riverside Sprint event",
+        "files": [
+          {
+            "path": "assets/portfolio-media/runline/runline-android-live-480w.webp",
+            "sha256": "5596d96f599d3fda2b04eee1e7084d43b78365f7d9ea46c25aecc5de4b192550",
+            "size_bytes": 24000,
+            "width": 480,
+            "height": 1067
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-live-960w.webp",
+            "sha256": "8412b707da3effd2446610077e552bf333b20578b842aec0940430a8ad310f04",
+            "size_bytes": 51080,
+            "width": 960,
+            "height": 2134
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-live-960w.png",
+            "sha256": "1d596e667cc285c17dbd30e375b6180a5a1cd81c2bbab054e6eff9ac9c82efee",
+            "size_bytes": 275719,
+            "width": 960,
+            "height": 2133
+          }
+        ],
+        "title": "Live event"
+      },
+      {
+        "id": "runline-android-board",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Runline event board on Android with fictional drivers",
+        "files": [
+          {
+            "path": "assets/portfolio-media/runline/runline-android-board-480w.webp",
+            "sha256": "75993fe16e136d9bb05704d860488ee5af5be7a8360183f3b64457a8b90600f2",
+            "size_bytes": 22686,
+            "width": 480,
+            "height": 1067
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-board-960w.webp",
+            "sha256": "bdf7318daebd79ad1ccd409b8fb5a974cc58b7f0f3b3a99589c4f3dbd752dc60",
+            "size_bytes": 49834,
+            "width": 960,
+            "height": 2134
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-board-960w.png",
+            "sha256": "ea3d7472725dd8b3d2361466707483594d9bdd15a151ba83287f8ecfbdd20f3a",
+            "size_bytes": 248645,
+            "width": 960,
+            "height": 2133
+          }
+        ],
+        "title": "Event board"
+      },
+      {
+        "id": "runline-android-course",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Runline course screen on Android for a fictional event",
+        "files": [
+          {
+            "path": "assets/portfolio-media/runline/runline-android-course-480w.webp",
+            "sha256": "397bd5f1f122abe98ddf816adb003f528e47e148592af59b8b906853f3d812d8",
+            "size_bytes": 26006,
+            "width": 480,
+            "height": 1067
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-course-960w.webp",
+            "sha256": "f72800945f7e9f1e882e389e2e1611743238fb174b44d369871d027c819efaf9",
+            "size_bytes": 55796,
+            "width": 960,
+            "height": 2134
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-course-960w.png",
+            "sha256": "512d8599dc9ddcd0598f3c7b200d9c7460b07236a2572a3a2aa00f14f2539c72",
+            "size_bytes": 271595,
+            "width": 960,
+            "height": 2133
+          }
+        ],
+        "title": "Course details"
+      },
+      {
+        "id": "runline-android-standings",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Runline standings on Android ranking four fictional drivers by time",
+        "files": [
+          {
+            "path": "assets/portfolio-media/runline/runline-android-standings-480w.webp",
+            "sha256": "05409040d3d7ecff2786a93c58921f24bc298e4b10017445c6b7d36b973bca15",
+            "size_bytes": 15158,
+            "width": 480,
+            "height": 1067
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-standings-960w.webp",
+            "sha256": "78c4922acbca12e4ec14bc40786478df4612217980864289f6236ec6ef273152",
+            "size_bytes": 33476,
+            "width": 960,
+            "height": 2134
+          },
+          {
+            "path": "assets/portfolio-media/runline/runline-android-standings-960w.png",
+            "sha256": "076756a1faaa2c0c3d5a9508e79da3448557cbcecd1713e55ea64cd70f74be98",
+            "size_bytes": 169756,
+            "width": 960,
+            "height": 2133
+          }
+        ],
+        "title": "Standings"
+      }
+    ]
+  },
+  "farmline": {
+    "note": "Recorded on an isolated Android build with fictional reference data. These screens are not operating instructions.",
+    "cover": "farmline-android-offline",
+    "assets": [
+      {
+        "id": "farmline-android-route-demo",
+        "type": "video",
+        "platform": "Android",
+        "alt": "Farmline with a fictional site and equipment. Nothing shown is an operating instruction.",
+        "files": [
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-route-demo.mp4",
+            "sha256": "04352473daad97cbb429d245422767af9a8ce1e43d94d4a90bf4c5d680a46895",
+            "size_bytes": 1223714,
+            "width": 720,
+            "height": 1476
+          },
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-route-demo.webp",
+            "sha256": "794515809bb62fb7ff658c83073685676150b0ee6d1d72276a4e5a647f76a577",
+            "size_bytes": 62320,
+            "width": 720,
+            "height": 1476
+          },
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-route-demo.en.vtt",
+            "sha256": "6cee079469e2c70f8bb331ad96307756ffa3b11f91a905922d991a8dbfa21a9a",
+            "size_bytes": 385
+          },
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-route-demo.txt",
+            "sha256": "b9540c1ceac1a016a8921b221375553b4da7035497d5f0b4708f06ded21f52c7",
+            "size_bytes": 328
+          }
+        ],
+        "title": "Review a fictional offline route"
+      },
+      {
+        "id": "farmline-android-route-profile",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Farmline route profile on Android for a fictional demo bin, with its record status marked unverified",
+        "files": [
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-route-profile-480w.webp",
+            "sha256": "623676c0b6a3f5e7ad2d7c14864caaff02e4c2dd2f8a2959dca1072b0e8d65aa",
+            "size_bytes": 37128,
+            "width": 480,
+            "height": 985
+          },
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-route-profile-960w.webp",
+            "sha256": "139de9000342be0695a6a2a3bab1ce5abed3b5d642bd60b144834d358a3cb81e",
+            "size_bytes": 80278,
+            "width": 960,
+            "height": 1969
+          },
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-route-profile-960w.png",
+            "sha256": "da7681003395fa4c4db8f66a383c8e029889561de87de2f9aa2b73029db8363a",
+            "size_bytes": 341393,
+            "width": 960,
+            "height": 1969
+          }
+        ],
+        "title": "Route profile"
+      },
+      {
+        "id": "farmline-android-offline",
+        "type": "image",
+        "platform": "Android",
+        "alt": "Farmline showing a saved fictional route after restarting with the network turned off",
+        "files": [
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-offline-480w.webp",
+            "sha256": "4d68f87d4dfcd3338f241c9645ca10516a556addc8db21de2a65a5d7da51965e",
+            "size_bytes": 37810,
+            "width": 480,
+            "height": 985
+          },
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-offline-960w.webp",
+            "sha256": "367e88147e31515dfd0e7e3e86f34a78ece54f6f49e39b4c1e0ea371ad3a06f0",
+            "size_bytes": 80996,
+            "width": 960,
+            "height": 1969
+          },
+          {
+            "path": "assets/portfolio-media/farmline/farmline-android-offline-960w.png",
+            "sha256": "4e9e2acf2345ea8b240eeeb7c747983e5d9bf0b6c8d24d557adeffa26fdecdee",
+            "size_bytes": 319467,
+            "width": 960,
+            "height": 1969
+          }
+        ],
+        "title": "Offline reference"
+      }
+    ]
+  },
+  "homepage-dashboard": {
+    "note": "The real workspace interface was rendered offscreen with synthetic tickets; the video sequence is assembled, not a recording of the installed app.",
+    "cover": "homepage-dashboard-board",
+    "assets": [
+      {
+        "id": "homepage-dashboard-ticket-demo",
+        "type": "video",
+        "platform": "macOS",
+        "alt": "Homepage Dashboard groups tickets by project. All content is fictional.",
+        "files": [
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-ticket-demo.mp4",
+            "sha256": "1337edf2e06c227ad42888649c4db4b5846ccbbdac0f16cd7e9f3657063eff44",
+            "size_bytes": 252488,
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-ticket-demo.webp",
+            "sha256": "10b0ae7e9d0213bc93e198e623f7f05975bbb1be51396baba1c152ac606d920c",
+            "size_bytes": 48038,
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-ticket-demo.en.vtt",
+            "sha256": "11187bddb70df315ee43d44a859b33dee6edba2d75ef57b51aad41507bc4bd58",
+            "size_bytes": 438
+          },
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-ticket-demo.txt",
+            "sha256": "3253bf4a30dcb604a3aca94552dee49067b6a4025a34150e7eef5dd8d629fd15",
+            "size_bytes": 435
+          }
+        ],
+        "title": "Manage a fictional project ticket"
+      },
+      {
+        "id": "homepage-dashboard-board",
+        "type": "image",
+        "platform": "macOS",
+        "alt": "Homepage Dashboard ticket workspace with a fictional Garden Planner project",
+        "files": [
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-board-800w.webp",
+            "sha256": "efffd6e971b6b368fb89887bbc479dd66737a8962cb6356399086416d3fb3611",
+            "size_bytes": 16966,
+            "width": 800,
+            "height": 500
+          },
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-board-1600w.webp",
+            "sha256": "23499202464d5b7ce71da3c917844977bf17828898c7707f0f49218fb973bc58",
+            "size_bytes": 43104,
+            "width": 1600,
+            "height": 1000
+          },
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-board-1600w.png",
+            "sha256": "03108e823f1f4bde1ad323bb86e2fb00b113cf78e0c702810183ec14f2b31717",
+            "size_bytes": 202401,
+            "width": 1600,
+            "height": 1000
+          }
+        ],
+        "title": "Project workspace"
+      },
+      {
+        "id": "homepage-dashboard-ticket",
+        "type": "image",
+        "platform": "macOS",
+        "alt": "Homepage Dashboard showing a fictional ticket with time tracking, priority and objective",
+        "files": [
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-ticket-800w.webp",
+            "sha256": "0601bceadb8be3e2cbd5aad58ab1c561894173eee744e6a25f18cc9ee64acd5c",
+            "size_bytes": 24364,
+            "width": 800,
+            "height": 500
+          },
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-ticket-1600w.webp",
+            "sha256": "db7c996b53afa9664d6efc58e93faa584a8fddcdd3c53f8052246923d7d101cf",
+            "size_bytes": 60606,
+            "width": 1600,
+            "height": 1000
+          },
+          {
+            "path": "assets/portfolio-media/homepage-dashboard/homepage-dashboard-ticket-1600w.png",
+            "sha256": "82e96000c03366f73973b5cfb31b4adfe3066e81e77331b808beb6246cef189f",
+            "size_bytes": 288261,
+            "width": 1600,
+            "height": 1000
+          }
+        ],
+        "title": "Ticket detail"
+      }
+    ]
+  }
+}

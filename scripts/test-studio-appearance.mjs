@@ -25,11 +25,21 @@ for (const p of dark.map(palette)) {
   }
 }
 assert.notEqual(palette(dark[0])['studio-bg'], palette(dark[1])['studio-bg']);
-for (const page of ['index.html', 'support.html', 'privacy.html', 'terms.html', 'lifeline.html']) {
+for (const page of ['support.html', 'privacy.html', 'terms.html', 'lifeline.html']) {
   const html = await read(page);
   assert.ok(html.includes('<link rel="stylesheet" href="assets/studio-theme.css">'), page);
   assert.doesNotMatch(html, /color:\s*(?:#222;|#0066cc;)/);
 }
+for (const page of ['index.html','timerline/index.html','myram/index.html','farmline/index.html','runline/index.html','homepage-dashboard/index.html']) {
+  const html = await read(page);
+  assert.ok(html.includes('<link rel="stylesheet" href="/assets/studio-theme.css"><link rel="stylesheet" href="/portfolio/style.css">'), page);
+}
+for (const p of dark.map(palette)) {
+  for (const bg of ['studio-bg','studio-notice']) verify(p, 'studio-muted', bg);
+}
+const portfolio = await read('portfolio/style.css');
+assert.match(portfolio, /--surface:var\(--studio-bg\)/);
+assert.doesNotMatch(portfolio, /color-scheme:light;|background:white/);
 const board = (await read('dashboard/ticket-flight-board.html')).split('</style>')[0];
 assert.match(board, /color-scheme: light dark;/);
 const light = board.split('@media (prefers-color-scheme: light)');
