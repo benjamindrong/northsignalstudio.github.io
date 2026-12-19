@@ -2,6 +2,7 @@
     color-scheme: light dark;
     --studio-bg: #ffffff;
     --studio-text: #222222;
+    --studio-muted: #45596d;
     --studio-link: #0066cc;
     --studio-border: #dddddd;
     --studio-notice: #fafafa;
@@ -11,6 +12,7 @@
     :root {
         --studio-bg: #121212;
         --studio-text: #f1f3f5;
+        --studio-muted: #b6c3d2;
         --studio-link: #8bb8ff;
         --studio-border: #42474f;
         --studio-notice: #1c2025;

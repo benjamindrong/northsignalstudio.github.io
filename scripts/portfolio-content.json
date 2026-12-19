@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "products": [
+    {
+      "id": "timerline",
+      "platforms": [
+        {
+          "id": "macos",
+          "state": "planned"
+        },
+        {
+          "id": "ios",
+          "state": "planned"
+        },
+        {
+          "id": "android",
+          "state": "planned"
+        }
+      ]
+    },
+    {
+      "id": "myram",
+      "platforms": [
+        {
+          "id": "ios",
+          "state": "planned"
+        },
+        {
+          "id": "macos",
+          "state": "planned"
+        },
+        {
+          "id": "android",
+          "state": "planned"
+        }
+      ]
+    },
+    {
+      "id": "lifeline",
+      "platforms": [
+        {
+          "id": "ios",
+          "state": "planned"
+        },
+        {
+          "id": "macos",
+          "state": "planned"
+        },
+        {
+          "id": "android",
+          "state": "planned"
+        }
+      ]
+    },
+    {
+      "id": "runline",
+      "platforms": [
+        {
+          "id": "ios",
+          "state": "planned"
+        },
+        {
+          "id": "macos",
+          "state": "planned"
+        },
+        {
+          "id": "android",
+          "state": "planned"
+        }
+      ]
+    },
+    {
+      "id": "farmline",
+      "platforms": [
+        {
+          "id": "ios",
+          "state": "planned"
+        },
+        {
+          "id": "macos",
+          "state": "planned"
+        },
+        {
+          "id": "android",
+          "state": "planned"
+        }
+      ]
+    },
+    {
+      "id": "homepage-dashboard",
+      "platforms": [
+        {
+          "id": "macos",
+          "state": "planned"
+        }
+      ]
+    }
+  ]
+}
