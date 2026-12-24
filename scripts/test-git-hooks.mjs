@@ -12,7 +12,9 @@ import { INVENTORY_SCHEMA, inventoryCommitment } from './portfolio-inventory.mjs
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const setup = join(root, 'scripts/setup-git-hooks.mjs');
 const tmp = mkdtempSync(join(tmpdir(), 'portfolio-hook-tests-'));
-const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+// Never inherit repository variables (a hook exports GIT_DIR, GIT_INDEX_FILE, ...):
+// every git command here must act only on its own disposable repository.
+const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', env }).trim();
 const cfg = (cwd, key) => spawnSync('git', ['config', '--local', '--get', key], { cwd, encoding: 'utf8', env }).stdout.trim();
 let n = 0;
@@ -67,6 +69,21 @@ try {
   test('pre-push allows branch deletion and commits that predate the portfolio', () => {
     const { dir, inv } = repo(); assert.equal(run(dir, inv).status, 0); const sha = git(dir, 'rev-parse', 'HEAD');
     const r = hook(dir, `(delete) ${'0'.repeat(40)} refs/heads/old ${sha}\nrefs/heads/y ${sha} refs/heads/y ${'0'.repeat(40)}\n`); assert.equal(r.status, 0, r.stderr);
+  });
+  test('repository variables from a calling hook cannot reach another repository', () => {
+    const outer = repo(); const before = [git(outer.dir, 'rev-parse', 'HEAD'), readFileSync(join(outer.dir, '.git/config'), 'utf8')];
+    // The hook unsets inherited variables before verification: a stub runner records its environment.
+    const { dir, inv } = repo(); assert.equal(run(dir, inv).status, 0);
+    writeFileSync(join(dir, 'scripts/portfolio.mjs'), '// fixture\n');
+    writeFileSync(join(dir, 'scripts/verify-portfolio.mjs'), "import {writeFileSync} from 'node:fs';writeFileSync(process.env.ENV_PROBE, Object.keys(process.env).filter(k=>k.startsWith('GIT_')).join(','));\n");
+    git(dir, 'add', '-A'); git(dir, '-c', 'user.name=t', '-c', 'user.email=t@localhost', 'commit', '-qm', 'stub');
+    const sha = git(dir, 'rev-parse', 'HEAD'), probe = join(tmp, 'env-probe.txt');
+    const leaked = { ...env, GIT_DIR: join(outer.dir, '.git'), GIT_INDEX_FILE: join(outer.dir, '.git/index'), GIT_WORK_TREE: outer.dir, ENV_PROBE: probe };
+    const r = spawnSync('sh', [join(dir, '.githooks/pre-push'), 'origin', 'url'], { cwd: dir, input: `refs/heads/z ${sha} refs/heads/z ${'0'.repeat(40)}\n`, encoding: 'utf8', env: { ...leaked, GIT_DIR: join(dir, '.git'), GIT_INDEX_FILE: join(dir, '.git/index'), GIT_WORK_TREE: dir } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(readFileSync(probe, 'utf8').split(',').filter(k => ['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE'].includes(k)).join(','), '', 'hook leaked repository variables to verification');
+    assert.deepEqual([git(outer.dir, 'rev-parse', 'HEAD'), readFileSync(join(outer.dir, '.git/config'), 'utf8')], before);
+    assert.equal(git(dir, 'worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).length, 1, 'temporary worktree not removed');
   });
   console.log(`PASS: ${tests} git hook test groups`);
 } finally { rmSync(tmp, { recursive: true, force: true }); }

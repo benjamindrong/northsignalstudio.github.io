@@ -5,6 +5,12 @@
 # Browser evidence is a separate completion gate: node scripts/verify-portfolio.mjs --browser <run-dir>.
 set -eu
 root=$(git rev-parse --show-toplevel)
+cd "$root"
+# Git exports repository variables (GIT_DIR, GIT_INDEX_FILE, ...) to hooks. Clear
+# them so verification, and any repository its tests create, can only act on
+# the temporary worktree or its own disposable repositories.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
 inventory=$(git config --get portfolio.privateInventory || true)
 if [ -z "$inventory" ] || [ ! -f "$inventory" ]; then
   echo "pre-push: portfolio.privateInventory is not set to an existing file; run node scripts/setup-git-hooks.mjs --inventory <path>" >&2
