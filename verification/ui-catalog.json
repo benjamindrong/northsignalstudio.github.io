@@ -1,0 +1,542 @@
+{
+  "schema": "northsignalstudio.ui-verification-catalog.v1",
+  "description": "Canonical registry of repository-owned UI verification scenarios. Run results belong in <workspace>/Evidence, never here.",
+  "evidence": {
+    "project": "NorthSignalStudio",
+    "manifest": "manifests/run.json",
+    "manifest_schema": "northsignalstudio.ui-evidence.v1",
+    "run_id_pattern": "^portfolio-browser-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$",
+    "validator": "node scripts/portfolio-evidence.mjs <run-dir> --candidate <commit>"
+  },
+  "scenarios": [
+    {
+      "id": "portfolio.desktop-1440",
+      "behavior": "Seven generated portfolio routes load with one h1, no horizontal overflow, decoded images, the expected accessible video count, no install/download/test/watch actions, preserved protected paths, and keyboard skip link; home links to MyRAM. Desktop 1440x900.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "home",
+          "route": "/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "timerline",
+          "route": "/timerline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "myram",
+          "route": "/myram/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "lifeline",
+          "route": "/lifeline.html",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "runline",
+          "route": "/runline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "farmline",
+          "route": "/farmline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "homepage-dashboard",
+          "route": "/homepage-dashboard/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portfolio.narrow-390",
+      "behavior": "Seven generated portfolio routes load with one h1, no horizontal overflow, decoded images, the expected accessible video count, no install/download/test/watch actions, preserved protected paths, and keyboard skip link; home links to MyRAM. Narrow desktop window 390x844.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "home",
+          "route": "/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "timerline",
+          "route": "/timerline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "myram",
+          "route": "/myram/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "lifeline",
+          "route": "/lifeline.html",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "runline",
+          "route": "/runline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "farmline",
+          "route": "/farmline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "homepage-dashboard",
+          "route": "/homepage-dashboard/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portfolio.narrow-320",
+      "behavior": "Seven generated portfolio routes load with one h1, no horizontal overflow, decoded images, the expected accessible video count, no install/download/test/watch actions, preserved protected paths, and keyboard skip link; home links to MyRAM. Narrow desktop window 320x800.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 320,
+        "height": 800,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "home",
+          "route": "/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "timerline",
+          "route": "/timerline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "myram",
+          "route": "/myram/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "lifeline",
+          "route": "/lifeline.html",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "runline",
+          "route": "/runline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "farmline",
+          "route": "/farmline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "homepage-dashboard",
+          "route": "/homepage-dashboard/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portfolio.mobile-390",
+      "behavior": "Mobile browser emulation (touch, mobile viewport, device scale 3, mobile user agent): the same route assertions as the desktop scenarios at 390x844.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "mobile": true
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "home",
+          "route": "/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "timerline",
+          "route": "/timerline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "myram",
+          "route": "/myram/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "lifeline",
+          "route": "/lifeline.html",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "runline",
+          "route": "/runline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "farmline",
+          "route": "/farmline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "homepage-dashboard",
+          "route": "/homepage-dashboard/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portfolio.keyboard",
+      "behavior": "Keyboard-only navigation: Tab reaches the skip link first (Lifeline: its first link), Enter moves to main content, and every tabbable link and control receives focus in order with a visible focus indicator.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "home-keyboard",
+          "route": "/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "timerline-keyboard",
+          "route": "/timerline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "myram-keyboard",
+          "route": "/myram/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "lifeline-keyboard",
+          "route": "/lifeline.html",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "runline-keyboard",
+          "route": "/runline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "farmline-keyboard",
+          "route": "/farmline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "homepage-dashboard-keyboard",
+          "route": "/homepage-dashboard/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portfolio.media",
+      "behavior": "Every demonstration video loads, plays muted without error and advances, its English caption track loads cues and displays, and its transcript is present; posters decode.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "timerline-media",
+          "route": "/timerline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "myram-media",
+          "route": "/myram/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "lifeline-media",
+          "route": "/lifeline.html",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "runline-media",
+          "route": "/runline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "farmline-media",
+          "route": "/farmline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "homepage-dashboard-media",
+          "route": "/homepage-dashboard/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portfolio.availability",
+      "behavior": "Rendered platform statuses on product pages and home cards equal the generator output for the committed approvals, and the only access actions present are those of approved records (currently none).",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "home-availability",
+          "route": "/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "timerline-availability",
+          "route": "/timerline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "myram-availability",
+          "route": "/myram/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "lifeline-availability",
+          "route": "/lifeline.html",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "runline-availability",
+          "route": "/runline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "farmline-availability",
+          "route": "/farmline/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "homepage-dashboard-availability",
+          "route": "/homepage-dashboard/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    }
+  ],
+  "migrations": [
+    {
+      "from": "scripts/test-portfolio-browser.mjs at 6f9a916 (uncataloged; screenshots home-1440, home-390, myram-390 only; no accessibility capture)",
+      "to": [
+        "portfolio.desktop-1440",
+        "portfolio.narrow-390",
+        "portfolio.narrow-320"
+      ],
+      "reason": "Registered existing 1440/390/320 coverage with every assertion retained; each route now captures a screenshot and accessibility tree. The Request Beta Access assertion became portfolio.availability, which requires that no unapproved access action renders."
+    }
+  ],
+  "retired": []
+}
