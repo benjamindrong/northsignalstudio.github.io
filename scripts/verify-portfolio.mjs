@@ -1,9 +1,11 @@
 // Canonical local verification for the portfolio. Runs every permission-
-// independent portfolio check and the regression suites for routes it touches.
-// With --browser it then runs the registered browser scenarios into a new
-// sealed evidence run for the clean committed candidate and validates that run.
+// independent portfolio check, the private inventory check and the regression
+// suites for routes it touches. The tracked pre-push hook runs this on the
+// exact pushed commit. The completion gate adds --browser: it runs the
+// registered browser scenarios into a new sealed evidence run for the clean
+// committed candidate and validates that run against the candidate SHA.
 //
-//   node scripts/verify-portfolio.mjs [--baseline <git-ref>] [--browser <workspace>/Evidence/NorthSignalStudio/<work-unit>/<run-id>]
+//   node scripts/verify-portfolio.mjs --inventory <private-inventory.json> [--baseline <git-ref>] [--browser <workspace>/Evidence/NorthSignalStudio/<work-unit>/<run-id>]
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,11 +13,16 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-for (let i = 0; i < args.length; i += 2) if (!['--baseline', '--browser'].includes(args[i]) || !args[i + 1]) throw new Error('Usage: node scripts/verify-portfolio.mjs [--baseline <git-ref>] [--browser <run-dir>]');
+const usage = 'Usage: node scripts/verify-portfolio.mjs --inventory <private-inventory.json> [--baseline <git-ref>] [--browser <run-dir>]';
+for (let i = 0; i < args.length; i += 2) if (!['--inventory', '--baseline', '--browser'].includes(args[i]) || !args[i + 1]) throw new Error(usage);
+if (!opt('--inventory')) throw new Error(usage);
 const steps = [
   ['scripts/test-portfolio.mjs'],
   ['scripts/test-portfolio-showcase.mjs'],
   ['scripts/portfolio.mjs', '--check'],
+  ['scripts/test-portfolio-inventory.mjs'],
+  ['scripts/portfolio-inventory.mjs', resolve(opt('--inventory'))],
+  ['scripts/test-git-hooks.mjs'],
   ['scripts/test-portfolio-evidence.mjs'],
   ['scripts/test-ui-catalog.mjs'],
   ['scripts/ui-catalog.mjs', '--baseline', opt('--baseline') ?? 'origin/main'],

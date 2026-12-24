@@ -45,21 +45,32 @@ function canonical(x) {
   return JSON.stringify(x);
 }
 export const digest = x => createHash('sha256').update(canonical(x)).digest('hex');
-// One approval contract for every public activation: `<product>/<platform>`
-// availability records, the `myram/sync-pair` record pair and `<product>/showcase`
-// media groups (exact files, hashes, captions, transcripts and public text).
-export function activationDigest(key,record){
-  const [product,scope]=key.split('/');
-  if(scope==='showcase')return digest({key,content:record});
+// One condition-bound approval contract for every public activation:
+// `<product>/<platform>` availability records, the `myram/sync-pair` record pair
+// and `<product>/showcase` media groups. There is no time expiry. An approval
+// stays valid only while every listed renewal condition is unchanged, because
+// each condition's subject is part of the approved digest:
+//   media-content            exact files, hashes, captions, transcripts, alt and public text
+//   associated-claims        claim texts and the product's availability records
+//   build-provenance         private inventory commitment (inventorySha256) or record version
+//   privacy-classification   private inventory commitment (privacy and consent review)
+//   distribution-eligibility the product's platform states and actions
+// Changing any of them changes the digest, so the approval must be renewed.
+export const SHOWCASE_CONDITIONS=Object.freeze(['media-content','associated-claims','build-provenance','privacy-classification','distribution-eligibility']);
+export const RECORD_CONDITIONS=Object.freeze(['record-content','associated-claims','build-provenance','distribution-eligibility']);
+const conditionsFor=key=>key.endsWith('/showcase')?SHOWCASE_CONDITIONS:RECORD_CONDITIONS;
+export function activationDigest(key,content){
+  const [product,scope]=key.split('/');const conditions=conditionsFor(key);
+  if(scope==='showcase')return digest({key,conditions,content,claimTexts:CLAIMS[product]});
   const binding=r=>({record:r,claimTexts:r.claims.map(c=>CLAIMS[product][c])});
-  return digest({key,content:Array.isArray(record)?record.map(binding):binding(record)});
+  return digest({key,conditions,content:Array.isArray(content)?content.map(binding):binding(content)});
 }
 const validHash = x => typeof x==='string' && /^[a-f0-9]{64}$/.test(x);
-function approved(key, record, policy, now) {
+function approved(key, content, policy) {
   if (!Object.hasOwn(policy,key)) fail(`No reviewed activation: ${key}`);
-  const a=policy[key]; fields(a,['sha256','expiresAt'],key+' approval');
-  if (!validHash(a.sha256)||a.sha256!==activationDigest(key,record)) fail(`Approval does not bind exact content: ${key}`);
-  if (typeof a.expiresAt!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(a.expiresAt)||!Number.isFinite(Date.parse(a.expiresAt))||new Date(a.expiresAt).toISOString().replace('.000Z','Z')!==a.expiresAt||Date.parse(a.expiresAt)<=now) fail(`Expired or invalid approval: ${key}`);
+  const a=policy[key]; fields(a,['sha256','conditions'],key+' approval');
+  if (!Array.isArray(a.conditions)||a.conditions.join('|')!==conditionsFor(key).join('|')) fail(`Approval renewal conditions missing or weakened: ${key}`);
+  if (!validHash(a.sha256)||a.sha256!==activationDigest(key,content)) fail(`Approval does not bind exact content: ${key}`);
 }
 function publicURL(s, platform) {
   str(s,'distribution URL',500);
@@ -75,14 +86,14 @@ function publicURL(s, platform) {
 // Never expose beta binaries, invite links or contact details in testing text.
 const PRIVATE_AUDIENCE=/(?:[a-z][a-z0-9+.-]*:\/\/|www\.|testflight|@|\/Users\/|\/Volumes\/)/i;
 // Returns the validated model that render() uses; nothing unvalidated can render.
-export function validate(data,{root=ROOT,policy=approvals,now=Date.now()}={}) {
+export function validate(data,{root=ROOT,policy=approvals}={}) {
   fields(data,['schemaVersion','products'],'manifest');if(data.schemaVersion!==2||!Array.isArray(data.products)||data.products.length!==PRODUCTS.length)fail('Unexpected manifest version or product set');
   let size=0;const referenced=new Set(),showcases={};
   for(const [i,p] of data.products.entries()){
     const [id,,,,,platforms]=PRODUCTS[i];fields(p,['id','platforms','showcase'],'product');if(p.id!==id||!Array.isArray(p.platforms)||p.platforms.length!==platforms.length)fail('Product order or platform set mismatch');
     let assets=new Map();showcases[id]=null;
     if(p.showcase!==null){
-      approved(id+'/showcase',p.showcase,policy,now);
+      approved(id+'/showcase',{showcase:p.showcase,platforms:p.platforms},policy);
       const v=validateShowcase(root,id,platforms,p.showcase);size+=v.bytes;assets=v.assets;
       for(const path of v.paths){if(referenced.has(path))fail('Duplicate media path');referenced.add(path);}
       showcases[id]=p.showcase;
@@ -95,7 +106,7 @@ export function validate(data,{root=ROOT,policy=approvals,now=Date.now()}={}) {
       if(id==='myram'&&r.id==='android'&&r.claims?.includes?.('two-way-sync'))fail('Android MyRAM sync claims not eligible');
       str(r.version,'version',100);str(r.requirements,'requirements',500);
       if(!Array.isArray(r.claims)||r.claims.length>3||new Set(r.claims).size!==r.claims.length||r.claims.some(s=>typeof s!=='string'||!Object.hasOwn(CLAIMS[id],s)))fail('Invalid claims');
-      approved(id+'/'+r.id,r,policy,now);
+      approved(id+'/'+r.id,r,policy);
       // Record media can only reference an asset of this product's approved showcase.
       if(r.media!==null&&!(typeof r.media==='string'&&assets.get(r.media)?.platforms.includes(r.id)))fail('Media must reference an approved showcase asset for this platform');
       if(r.state==='public'){
@@ -114,7 +125,7 @@ export function validate(data,{root=ROOT,policy=approvals,now=Date.now()}={}) {
   if(apple.some(r=>r.claims?.includes('two-way-sync'))){
     const video=r=>typeof r.media==='string'&&showcases.myram?.assets.find(a=>a.id===r.media)?.type==='video';
     if(!apple.every(r=>['testing','public'].includes(r.state)&&r.claims.includes('two-way-sync'))||!apple.some(video))fail('MyRAM sync requires the approved compatible iOS/macOS release or testing pair and demo video');
-    approved('myram/sync-pair',apple,policy,now);
+    approved('myram/sync-pair',apple,policy);
   }
   // Every file under the single media root must belong to an approved showcase.
   const mediaRoot=join(root,MEDIA_ROOT);

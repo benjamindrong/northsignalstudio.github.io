@@ -1,0 +1,38 @@
+#!/bin/sh
+# Pre-push gate for this repository (enable with: node scripts/setup-git-hooks.mjs --inventory <path>).
+# Runs the permission-independent portfolio verification, including the private
+# inventory check, on the exact commit being pushed in a temporary worktree.
+# Browser evidence is a separate completion gate: node scripts/verify-portfolio.mjs --browser <run-dir>.
+set -eu
+root=$(git rev-parse --show-toplevel)
+inventory=$(git config --get portfolio.privateInventory || true)
+if [ -z "$inventory" ] || [ ! -f "$inventory" ]; then
+  echo "pre-push: portfolio.privateInventory is not set to an existing file; run node scripts/setup-git-hooks.mjs --inventory <path>" >&2
+  exit 1
+fi
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  # Commits that predate the portfolio generator have nothing to verify.
+  git cat-file -e "$local_sha:scripts/portfolio.mjs" 2>/dev/null || continue
+  if ! git cat-file -e "$local_sha:scripts/verify-portfolio.mjs" 2>/dev/null; then
+    echo "pre-push: $local_ref contains the portfolio but not scripts/verify-portfolio.mjs" >&2
+    exit 1
+  fi
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/portfolio-prepush.XXXXXX")
+  cleanup() {
+    if [ -d "$dir/wt" ] && ! git -C "$root" worktree remove "$dir/wt"; then echo "pre-push: could not remove temporary worktree $dir/wt" >&2; fi
+    rmdir "$dir" 2>/dev/null || true
+  }
+  trap cleanup EXIT INT TERM
+  git -C "$root" worktree add --detach --quiet "$dir/wt" "$local_sha"
+  status=0
+  (cd "$dir/wt" && node scripts/verify-portfolio.mjs --baseline origin/main --inventory "$inventory") || status=$?
+  cleanup
+  trap - EXIT INT TERM
+  if [ "$status" -ne 0 ]; then
+    echo "pre-push: portfolio verification failed for $local_sha ($local_ref)" >&2
+    exit 1
+  fi
+done
+exit 0

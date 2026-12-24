@@ -20,6 +20,7 @@
       "showcase": {
         "cover": "timerline-iphone-analog",
         "note": "Recorded on the app’s existing iPhone, Android and Mac builds. The desktop screenshot uses an earlier verified capture.",
+        "inventorySha256": "b7ebc078e3aa9a952a60525c8402f1f14ccfd1eb6e0b2d876852a4084fc4c066",
         "assets": [
           {
             "id": "timerline-iphone-timers-demo",
@@ -303,6 +304,7 @@
       "showcase": {
         "cover": "myram-iphone-pinned-highlights",
         "note": "Real app interactions with fictional notes. The 34-second side-by-side capture shows text and pins crossing in both directions. Android synchronization is not demonstrated.",
+        "inventorySha256": "9ce389bb589b0d4dea7a1b4d340b9066a717823ddb078034f1413cabc5ebac6e",
         "assets": [
           {
             "id": "myram-iphone-mac-sync-demo",
@@ -499,6 +501,7 @@
       "showcase": {
         "cover": "lifeline-android-dashboard",
         "note": "Recorded on an isolated Android sandbox with fictional health actions. Medication import and provider sign-in are not demonstrated.",
+        "inventorySha256": "6b802c72b37a613c8156d70008f05caa8f840c77631e13e8cb66ff900451dfda",
         "assets": [
           {
             "id": "lifeline-android-actions-demo",
@@ -624,6 +627,7 @@
       "showcase": {
         "cover": "runline-android-live",
         "note": "Recorded on an isolated Android build with fictional event entries and results. Photo/video attachment workflows are not demonstrated.",
+        "inventorySha256": "a8d8e4d8b207adb9e8fa9edfb9b5b20f55bba9d1d2eaac7f98c26079ce416dcb",
         "assets": [
           {
             "id": "runline-android-results-demo",
@@ -815,6 +819,7 @@
       "showcase": {
         "cover": "farmline-android-offline",
         "note": "Recorded on an isolated Android build with fictional reference data. These screens are not operating instructions.",
+        "inventorySha256": "15faa52480fbd47159b8b4e85238d76804c75f1866dff05a544c27e5881a7351",
         "assets": [
           {
             "id": "farmline-android-route-demo",
@@ -932,6 +937,7 @@
       "showcase": {
         "cover": "homepage-dashboard-board",
         "note": "The real workspace interface was rendered offscreen with synthetic tickets; the video sequence is assembled, not a recording of the installed app.",
+        "inventorySha256": "b17d2dad56ca68090ae98a07249ccb1d93eb4c75c8b5e53c4f85072fb3cf7927",
         "assets": [
           {
             "id": "homepage-dashboard-ticket-demo",

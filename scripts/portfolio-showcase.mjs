@@ -19,7 +19,10 @@ const DIMENSIONED = new Set(['png', 'webp', 'mp4']);
 // Validates one product showcase and returns {paths, bytes}. Every file is
 // checked for exact identity, format, dimensions and the metadata policy.
 export function validateShowcase(root, product, platforms, group) {
-  keys(group, ['cover', 'note', 'assets'], product + ' showcase');
+  keys(group, ['cover', 'note', 'inventorySha256', 'assets'], product + ' showcase');
+  // Commitment to the private asset/claim inventory entry (build provenance,
+  // original evidence, privacy and access review); never the private data itself.
+  if (typeof group.inventorySha256 !== 'string' || !/^[a-f0-9]{64}$/.test(group.inventorySha256)) fail(`Invalid inventory commitment: ${product}`);
   text(group.note, product + ' note', 500);
   if (!Array.isArray(group.assets) || !group.assets.length) fail(`Empty showcase: ${product}`);
   const ids = new Set(), paths = new Set(); let bytes = 0;

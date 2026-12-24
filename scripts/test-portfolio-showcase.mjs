@@ -40,7 +40,9 @@ try{
   const edited=structuredClone(data);edited.products[1].showcase.note+=' Edited.';
   assert.throws(()=>check(edited),/Approval does not bind exact content: myram\/showcase/);
   const beta=structuredClone(data);beta.products[1].platforms[0]={id:'ios',state:'testing',version:'1',requirements:'iOS',claims:[],media:null,action:{audience:'Invitation-only beta'}};
-  assert.throws(()=>check(beta),/No reviewed activation: myram\/ios/);
+  assert.throws(()=>check(beta),/does not bind exact content: myram\/showcase/);
+  const {approvals:committed}=await import('./portfolio-approvals.mjs');const {activationDigest:ad}=await import('./portfolio.mjs');
+  assert.throws(()=>validate(beta,{root:tmp,policy:{...committed,'myram/showcase':{sha256:ad('myram/showcase',{showcase:beta.products[1].showcase,platforms:beta.products[1].platforms}),conditions:committed['myram/showcase'].conditions}}}),/No reviewed activation: myram\/ios/);
   const unexpected=join(tmp,'assets/portfolio-media/timerline/private.txt');
   writeFileSync(unexpected,'fixture');
   assert.throws(()=>check(data),/Unapproved media file/);
@@ -59,7 +61,13 @@ try{
   const retagged=structuredClone(data);Object.assign(retagged.products[0].showcase.assets.flatMap(a=>a.files).find(f=>f.path===png.path),{sha256:sha(tainted),size_bytes:tainted.length});
   assert.throws(()=>validate(retagged,{root:tmp,policy:{}}),/No reviewed activation/);
   const {approvals}=await import('./portfolio-approvals.mjs');const {activationDigest}=await import('./portfolio.mjs');
-  assert.throws(()=>validate(retagged,{root:tmp,policy:{...approvals,'timerline/showcase':{sha256:activationDigest('timerline/showcase',retagged.products[0].showcase),expiresAt:approvals['timerline/showcase'].expiresAt}}}),/Prohibited PNG metadata "eXIf"/);
-  assert.throws(()=>validate(data,{root:tmp,now:Date.parse(approvals['timerline/showcase'].expiresAt)}),/Expired or invalid approval/);
+  assert.throws(()=>validate(retagged,{root:tmp,policy:{...approvals,'timerline/showcase':{sha256:activationDigest('timerline/showcase',{showcase:retagged.products[0].showcase,platforms:retagged.products[0].platforms}),conditions:approvals['timerline/showcase'].conditions}}}),/Prohibited PNG metadata "eXIf"/);
+  // Committed approvals are condition-bound with no expiry; a distribution change invalidates them.
+  for(const a of Object.values(approvals))assert.deepEqual(Object.keys(a).sort(),['conditions','sha256']);
+  const eligible=structuredClone(data);eligible.products[0].platforms[0]={id:'macos',state:'public',version:'1.0.4',requirements:'macOS',claims:[],media:null,action:{url:'https://apps.apple.com/us/app/timerline/id123456789',checksum:null}};
+  assert.throws(()=>validate(eligible,{root:tmp,policy:{...approvals,'timerline/macos':{sha256:activationDigest('timerline/macos',eligible.products[0].platforms[0]),conditions:['record-content','associated-claims','build-provenance','distribution-eligibility']}}}),/does not bind exact content: timerline\/showcase/);
+  cpSync(join(root,png.path),join(tmp,png.path));check(data);
+  const reinventoried=structuredClone(data);reinventoried.products[2].showcase.inventorySha256='0'.repeat(64);
+  assert.throws(()=>check(reinventoried),/does not bind exact content: lifeline\/showcase/);
 }finally{rmSync(tmp,{recursive:true});}
 console.log('PASS: 87 approved media files, 20 screenshots, seven accessible videos, data-derived availability, exact generated pages and tamper rejection');
