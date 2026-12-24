@@ -19,6 +19,11 @@ for (const app of applications) {
   assert.ok(link?.paths?.includes(app.callback), `${appID} missing expected Universal Link callback ${app.callback}`);
 }
 
+// The Mac app gets the callback only inside its own sign-in session, so it has no Universal Link.
+const macAppID = `${team}.com.northsignalstudio.lifeline.mac`;
+assert.ok(credentials.includes(macAppID), `${macAppID} missing from webcredentials.apps; Mac sign-in would fail`);
+assert.ok(!aasa.applinks.details.some((entry) => entry.appID === macAppID), 'The Mac app must not claim Universal Links');
+
 assert.ok(
   credentials.includes(`${team}.com.lifeline.sandbox.nonproduction`),
   'Existing legacy sandbox credential association must be preserved',
