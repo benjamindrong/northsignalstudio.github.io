@@ -3,7 +3,8 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { render, requiredDigests, SHOWCASE_CONDITIONS, RECORD_CONDITIONS } from './portfolio.mjs';
+import { render, requiredDigests } from './portfolio.mjs';
+import { SHOWCASE_CONDITIONS, RECORD_CONDITIONS } from './portfolio-published.mjs';
 import { checkMediaMetadata } from './portfolio-media-policy.mjs';
 const initial=JSON.parse(readFileSync(new URL('./portfolio-content.json',import.meta.url),'utf8'));
 const fixture={schemaVersion:2,products:initial.products.map(p=>({id:p.id,platforms:p.platforms.map(r=>({id:r.id,state:'planned'})),showcase:null}))};
@@ -92,16 +93,34 @@ try{
   // Lifeline has no approval here, so the only approval there is binds its hand-written text.
   assert.throws(()=>render(d,base.replace('Original disclosure','Now on Google Play'),{root,policy}),/does not bind exact content: timerline\/showcase/);
  });
- test('every file a published page loads is bound, and what cannot be bound is rejected',()=>{
+ test('every file a published page loads is bound, through each attribute that can load one',()=>{
   const d=withShowcase(showcase()),policy=approve(d);
   for(const f of ['icon.png','assets/studio-theme.css','portfolio/style.css','portfolio/showcase.css','assets/apps/myram.png']){const kept=readFileSync(join(root,f));write(f,Buffer.from('/* changed */'));assert.throws(()=>check(d,policy),/does not bind exact content/,f);write(f,kept);}
   check(d,policy);
-  for(const css of ['@import "x.css";','a{background:url(x.png)}','a{background:URL ("x.png")}']){const kept=readFileSync(join(root,'portfolio/style.css'));write('portfolio/style.css',Buffer.from(css));assert.throws(()=>requiredDigests(d,base,{root}),/Stylesheet loads another file: portfolio\/style\.css/);write('portfolio/style.css',kept);}
-  const lifeline=html=>()=>requiredDigests(d,base.replace('<h1>',()=>html+'<h1>'),{root});
-  for(const html of ['<script>x</script>','<SCRIPT src=x.js></SCRIPT>','<base href="https://example.com/">','<iframe src="x.html"></iframe>','<object data="x"></object>','<embed src="x">'])assert.throws(lifeline(html),/element that cannot be approved: lifeline\.html/,html);
-  for(const html of ['<link rel="stylesheet" href="https://example.com/x.css">','<img src=//example.com/x.png>','<img src="data:image/png;base64,AAAA">',"<img srcset='icon.png 1x, https://example.com/y.png 2x'>"])assert.throws(lifeline(html),/loads an external file: lifeline\.html/,html);
-  for(const html of ['<img src="missing.png">','<img src="assets">'])assert.throws(lifeline(html),/missing or nonregular file/,html);
-  assert.throws(lifeline('<style>@import "x.css";</style>'),/Stylesheet loads another file: lifeline\.html/);
+  for(const html of ['<link rel="icon" href="/extra.file">','<img src="extra.file" alt="x">','<picture><source srcset="icon.png 1w, /extra.file 2w"></picture>','<video controls poster="extra.file"></video>','<video><source src="extra.file"></video>','<video><track src="extra.file"></video>']){
+   const digests=bytes=>{write('extra.file',Buffer.from(bytes));return JSON.stringify(requiredDigests(d,base.replace('<h1>',()=>html+'<h1>'),{root}));};
+   assert.notEqual(digests('one'),digests('two'),html);assert.equal(digests('one'),digests('one'));
+  }
+ });
+ // Chrome loads a file, runs code or leaves the page for nearly all of these.
+ test('page and stylesheet features outside the allowed list are rejected',()=>{
+  const d=withShowcase(showcase());for(const f of ['x.css','x.png'])write(f,Buffer.from('x'));
+  const page=html=>()=>requiredDigests(d,base.replace('<h1>',()=>html+'<h1>'),{root});
+  page('<img src="x.png" alt="a &gt; b">')();
+  for(const html of ['<link rel="stylesheet"href="/x.css">','<link/rel="stylesheet"/href="/x.css">','<img/src="/x.png">','<img alt="a > b" src="/x.png">','<!--><link rel="stylesheet" href="/x.css"><!-- -->','<!-- a --!><link rel="stylesheet" href="/x.css"><!-- -->','<!-- note -->',
+   '<svg><use href="/x.svg#t"></use></svg>','<svg><image href="/x.png"/></svg>','<svg><image xlink:href="/x.png"/></svg>','<table background="/x.png"></table>','<body background="/x.png">','<meta http-equiv="refresh" content="0;URL=/x.html">','<img src="/x.png" onload="fetch(\'/x.txt\')">','<img src="/x.png?&sol;..&sol;y.png">',
+   '<script>x</script>','<SCRIPT src=x.js></SCRIPT>','<base href="https://example.com/">','<iframe src="x.html"></iframe>','<object data="x"></object>','<embed src="x">','<template><img src="x.png"></template>','<noscript></noscript>','<x-y></x-y>','<?x?>','<![CDATA[x]]>',
+   '<img src=/x.png>',"<img src='/x.png'>",'<IMG src="/x.png">','<img SRC="/x.png">','<img src="/x.png" src="/y.png">','<img srcset="/x.png 1x">','<p style="background:url(x.png)">x</p>','</p class="x">','a < b','a > b','<link rel="preload" href="/x.css">','<link rel="stylesheet" href="/x.png">','<link rel="stylesheet" href="/x.CSS">','<link rel="stylesheet">','<link rel="STYLESHEET" href="/x.css">','<meta charset="utf-16">','<meta name="referrer" content="x">','<a href="javascript:alert(1)">x</a>','<a href="data:text/html,x">x</a>','<p>&nbsp;</p>','<p>&#104;</p>',
+   '<style><!-- --></style>','<style>p{}'])assert.throws(page(html),/Page content is not allowed: .* in lifeline\.html/,html);
+  for(const ref of ['https://example.com/x.png','//example.com/x.png','data:image/png;base64,AAAA','../x.png','/a/../x.png','x.png?v=1','x.png#a','x%2epng','x.png ','','/','\\x.png'])assert.throws(page(`<img src="${ref}">`),/Page content is not allowed: file address/,ref);
+  assert.throws(page('<source srcset="https://example.com/y.png 2w">'),/file address/);
+  for(const file of ['missing.png','assets'])assert.throws(page(`<img src="${file}">`),/missing or not a regular file/,file);
+  const css=['@import "/x.css";','@IMPORT "/x.css";','@\\69mport "/x.css";','@/**/import "/x.css";','@font-face{font-family:x}','@charset "utf-16";','@namespace "x";','a{background:url("/x.png")}','a{background:URL (/x.png)}','a{background:u\\72l("/x.png")}','a{background:ur\\6c ("/x.png")}','a{background:image-set("/x.png" 1x)}','a{background:-webkit-image-set("/x.png" 1x)}','html{cursor:image-set("/x.png" 1x),auto}','a{background:image("/x.png")}','a{background:src("/x.png")}','a{background:cross-fade("/x.png")}','a::after{content:attr(class)}','a{b:element(#x)}'];
+  const kept=readFileSync(join(root,'portfolio/style.css')),styled=bytes=>()=>{write('portfolio/style.css',bytes);try{requiredDigests(d,base,{root});}finally{write('portfolio/style.css',kept);}};
+  styled(Buffer.from('@media (min-width:1px){a:not(.b){width:min(1px,var(--c))}}@media(max-width:1px){}'))();
+  // "URL (" is not a function call in CSS and loads nothing.
+  for(const text of css.filter(x=>!x.includes('URL ('))){assert.throws(styled(Buffer.from(text)),/Stylesheet feature is not allowed: .* in portfolio\/style\.css/,text);assert.throws(page(`<style>${text}</style>`),/Stylesheet feature is not allowed: .* in lifeline\.html/,text);}
+  for(const bytes of [Buffer.from('\ufeffa{}'),Buffer.from('a{}','utf16le'),Buffer.from([0xff,0xfe,0x61,0]),Buffer.from([0x61,0x80]),Buffer.from('a{}\x1b$B')])assert.throws(styled(bytes),/not plain UTF-8 text: portfolio\/style\.css/);
  });
  test('Lifeline missing or duplicate preservation marker fails',()=>{assert.throws(()=>render(fixture,'<p>wrong base</p>',{root,policy:{}}));assert.throws(()=>render(fixture,base+'<!-- portfolio-showcase:start -->',{root,policy:{}}));});
  console.log(`PASS: ${tests} portfolio test groups`);

@@ -20,6 +20,7 @@ const steps = [
   ['scripts/test-portfolio.mjs'],
   ['scripts/test-portfolio-showcase.mjs'],
   ['scripts/portfolio.mjs', '--check'],
+  ['scripts/portfolio-published.mjs'],
   ['scripts/test-portfolio-inventory.mjs'],
   ['scripts/portfolio-inventory.mjs', resolve(opt('--inventory'))],
   ['scripts/test-git-hooks.mjs'],

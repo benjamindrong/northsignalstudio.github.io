@@ -2,13 +2,15 @@
 // generated pages agree exactly, and tampering with any of them is rejected.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { constants, cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
+import { constants, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { RECORD_CONDITIONS, render, requiredDigests } from './portfolio.mjs';
+import { render, requiredDigests } from './portfolio.mjs';
+import { CLAIMS, RECORD_CONDITIONS, checkPublished } from './portfolio-published.mjs';
 import { approvals } from './portfolio-approvals.mjs';
 const root=resolve(import.meta.dirname,'..');
+const sha=b=>createHash('sha256').update(b).digest('hex');
 const data=JSON.parse(readFileSync(join(root,'scripts/portfolio-content.json'),'utf8'));
 const original=readFileSync(join(root,'lifeline.html'),'utf8');
 const pages=render(data,original,{root});
@@ -34,15 +36,70 @@ for(const [p,html] of Object.entries(pages)){
   for(const match of html.matchAll(/srcset="([^"]+)"/g))for(const entry of match[1].split(', '))assert.ok(readFileSync(join(root,entry.split(' ')[0])).length,p);
 }
 // Everything the published pages are made from, as a disposable site.
-const site=()=>{const dir=realpathSync(mkdtempSync(join(tmpdir(),'portfolio-site-')));for(const f of ['assets','portfolio','icon.png','lifeline.html',...['portfolio','portfolio-showcase','portfolio-approvals','portfolio-media-policy'].map(n=>`scripts/${n}.mjs`),'scripts/portfolio-content.json'])cpSync(join(root,f),join(dir,f),{recursive:true,mode:constants.COPYFILE_FICLONE});return dir;};
-// No edit can publish different output under the committed approvals, wherever
-// it is made. Each one runs the edited site's own generator, as an author would.
+const site=()=>{const dir=realpathSync(mkdtempSync(join(tmpdir(),'portfolio-site-')));for(const f of ['assets','portfolio','icon.png','lifeline.html','.nojekyll',...['portfolio','portfolio-published','portfolio-showcase','portfolio-approvals','portfolio-media-policy'].map(n=>`scripts/${n}.mjs`),'scripts/portfolio-content.json'])cpSync(join(root,f),join(dir,f),{recursive:true,mode:constants.COPYFILE_FICLONE});return dir;};
+// A second, separate statement of what the committed approvals mean, sharing no
+// code with the checker: which files each one binds is written out here, and
+// their bytes are hashed directly. Whoever changes the checker so that it stops
+// comparing the real files makes the two disagree.
+const independentlyApproved=dir=>{
+  const bytes=p=>sha(readFileSync(join(dir,p))),sorted=x=>Array.isArray(x)?x.map(sorted):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x;
+  const manifest=JSON.parse(readFileSync(join(dir,'scripts/portfolio-content.json'),'utf8')),home=['index.html','icon.png','assets/studio-theme.css','portfolio/style.css','portfolio/showcase.css',...['homepage-dashboard','lifeline','myram','timerline'].map(n=>`assets/apps/${n}.png`)];
+  assert.equal(manifest.products.flatMap(p=>p.platforms).filter(r=>r.state!=='planned').length,0,'Extend this check when an availability record is approved');
+  return manifest.products.every(p=>p.showcase.assets.every(a=>a.files.every(f=>bytes(f.path)===f.sha256)))&&manifest.products.every(p=>{
+    const published=Object.fromEntries([...home,p.id==='lifeline'?'lifeline.html':`${p.id}/index.html`].map(f=>[f,bytes(f)])),key=`${p.id}/showcase`;
+    return sha(JSON.stringify(sorted({key,conditions:['media-content','associated-claims','build-provenance','privacy-classification','distribution-eligibility'],content:{showcase:p.showcase,platforms:p.platforms},claimTexts:CLAIMS[p.id],published})))===approvals[key].sha256;
+  });
+};
+assert.ok(independentlyApproved(root),'The published files are not exactly what the committed approvals bind');
+// Edits an author could make, each run through the edited site's own commands.
 {
   const dir=site();
   try{
-    const write=()=>spawnSync(process.execPath,[join(dir,'scripts/portfolio.mjs'),'--write'],{encoding:'utf8'});
+    const node=(...args)=>spawnSync(process.execPath,[join(dir,args[0]),...args.slice(1)],{encoding:'utf8'}),write=()=>node('scripts/portfolio.mjs','--write'),published=()=>node('scripts/portfolio-published.mjs');
+    const restore=()=>{for(const [p,html] of Object.entries(pages)){mkdirSync(dirname(join(dir,p)),{recursive:true});writeFileSync(join(dir,p),html);}};
     const clean=write();assert.equal(clean.status,0,clean.stderr);for(const [p,html] of Object.entries(pages))assert.equal(readFileSync(join(dir,p),'utf8'),html,p);
+    assert.equal(published().status,0);assert.ok(independentlyApproved(dir));
     const generator='scripts/portfolio.mjs',gallery='scripts/portfolio-showcase.mjs',claim='Available now on the App Store and Google Play';
+    // Text added after the generator's own approval check, up to the write itself.
+    const checked="checkApprovals(data,pages,{root,policy});return pages;",late=(page,from,to)=>`checkApprovals(data,pages,{root,policy});return {...pages,'${page}':pages['${page}'].replace(${JSON.stringify(from)},${JSON.stringify(to)})};`;
+    const after=[
+      ['after the check: home page',checked,late('index.html','<div class="grid">','<p>Timerline is now available on the App Store.</p><div class="grid">')],
+      ['after the check: product page',checked,late('timerline/index.html','</h1>',`</h1><p>${claim}.</p>`)],
+      ['after the check: Lifeline',checked,late('lifeline.html','<!-- portfolio-showcase:end -->','<p>Lifeline is now available on Google Play.</p><!-- portfolio-showcase:end -->')],
+      ['after the check: every status',checked,`checkApprovals(data,pages,{root,policy});return Object.fromEntries(Object.entries(pages).map(([p,h])=>[p,h.replaceAll('Demonstration shown; availability not confirmed','${claim}')]));`],
+      ['command output','const output=render(data,lifeline);',"const output={...render(data,lifeline)};output['index.html']=output['index.html'].replace('<div class=\"grid\">','<p>Out now.</p><div class=\"grid\">');"],
+      ['written bytes','writeFileSync(target,content);',"writeFileSync(target,content.replace('</h1>','</h1><p>Out now.</p>'));"],
+      ['the generator never checks',checked,`return {...pages,'index.html':pages['index.html'].replace('</h1>','</h1><p>${claim}.</p>')};`]
+    ];
+    for(const [name,from,to] of after){
+      const target=join(dir,generator),kept=readFileSync(target,'utf8');assert.equal(kept.split(from).length,2,`${name}: edit must apply exactly once`);
+      // With and without the generator's own check of the finished files.
+      for(const [selfCheck,text] of [[true,kept.replace(from,()=>to)],[false,kept.replace(from,()=>to).replace('  checkPublished(ROOT);\n','')]]){
+        writeFileSync(target,text);const r=write();writeFileSync(target,kept);
+        assert.equal(r.status===0,!selfCheck,`${name}: ${r.stderr}`);
+        const p=published();assert.notEqual(p.status,0,`${name}: published`);assert.match(p.stderr,/Approval does not bind exact content/,name);assert.equal(independentlyApproved(dir),false,name);restore();
+      }
+    }
+    // A checker that no longer compares the real files disagrees with the statement above.
+    const checker=join(dir,'scripts/portfolio-published.mjs'),honest=readFileSync(checker,'utf8');
+    for(const [name,from,to,page,add] of [
+      ['checker ignores one sentence','{ [path]: sha256(html) }',"{ [path]: sha256(html.replaceAll('<p>Out now in stores.</p>','')) }",'timerline/index.html','<p>Out now in stores.</p>'],
+      ['checker compares nothing',"if (policy[key].sha256 !== sha) fail(",'if (false) fail(','index.html',`<p>${claim}.</p>`],
+      ['checker accepts any media','if (media.get(file) !== sha256(bytes)) fail(','if (false) fail(',null]
+    ]){
+      assert.equal(honest.split(from).length,2,name);writeFileSync(checker,honest.replace(from,()=>to));
+      const media='assets/portfolio-media/timerline/timerline-iphone-timers-960w.png',image=readFileSync(join(dir,media));
+      if(page)writeFileSync(join(dir,page),pages[page].replace('</h1>',()=>'</h1>'+add));else writeFileSync(join(dir,media),'changed');
+      assert.equal(published().status,0,`${name}: the edited checker must be fooled`);assert.equal(independentlyApproved(dir),false,name);
+      writeFileSync(checker,honest);assert.notEqual(published().status,0,`${name}: the real checker must not be`);writeFileSync(join(dir,media),image);restore();
+    }
+    // Changes made directly to published files.
+    for(const [file,change] of [...Object.keys(pages).map(p=>[p,h=>h.replace('</h1>',`</h1><p>${claim}.</p>`)]),['index.html',h=>h+' '],['portfolio/style.css',c=>c+' '],['.nojekyll',null],['timerline/index.html',null]]){
+      const target=join(dir,file),kept=readFileSync(target,'utf8');if(change)writeFileSync(target,change(kept));else rmSync(target);
+      assert.throws(()=>checkPublished(dir),change?/does not bind exact content/:/missing or not a regular file/,file);if(file!=='.nojekyll')assert.throws(()=>assert.ok(independentlyApproved(dir)),undefined,file);writeFileSync(target,kept);
+    }
+    assert.throws(()=>checkPublished(dir,{}),/No reviewed activation/);checkPublished(dir);assert.ok(independentlyApproved(dir));
+    // Edits before the check: the generator refuses to produce the pages at all.
     const edits=[
       // Stylesheets that replace or add visible text.
       ['stylesheet: status replaced','portfolio/showcase.css',null,`\n.platform .small{font-size:0}.platform .small::after{font-size:.9rem;content:"${claim}"}\n`],
@@ -61,7 +118,7 @@ const site=()=>{const dir=realpathSync(mkdtempSync(join(tmpdir(),'portfolio-site
       ['branch: image shape',gallery,"</strong> · ' + e(a.platform) + '","</strong> · ' + e(a.platform) + (png.width !== png.height ? ' · available now' : '') + '"],
       ['branch: one platform',"?UNCONFIRMED.shown:UNCONFIRMED.none;}","?(r.id==='ios'?'Available now':UNCONFIRMED.shown):UNCONFIRMED.none;}"],
       // Attributes are published too.
-      ['attribute used by a stylesheet','<h2 id="availability">Availability</h2>','<h2 class="Available now" id="availability">Availability</h2>'],
+      ['attribute a stylesheet could show','<section aria-labelledby="availability">','<section class="Available now" aria-labelledby="availability">'],
       // Wording in copy, statuses and templates.
       ['status with a demonstration','Demonstration shown; availability not confirmed','Available now'],
       ['status without a demonstration',"none:'Availability not confirmed'","none:'Release planned'"],
@@ -87,7 +144,6 @@ const site=()=>{const dir=realpathSync(mkdtempSync(join(tmpdir(),'portfolio-site
   }finally{rmSync(dir,{recursive:true,force:true});}
 }
 const tmp=site();
-const sha=b=>createHash('sha256').update(b).digest('hex');
 try{
   const check=(d,policy=approvals)=>render(d,original,{root:tmp,policy});
   const renewed=(d,...keys)=>{const digests=requiredDigests(d,original,{root:tmp});return {...approvals,...Object.fromEntries(keys.map(k=>[k,{sha256:digests[k],conditions:approvals[k]?.conditions??RECORD_CONDITIONS}]))};};

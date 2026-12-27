@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SHOWCASE_CONDITIONS, digest } from './portfolio.mjs';
+import { SHOWCASE_CONDITIONS, digest } from './portfolio-published.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const INVENTORY_SCHEMA = 'northsignalstudio.portfolio-private-inventory.v1';

@@ -2,7 +2,7 @@
 // public manifest (no private data is read or committed).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SHOWCASE_CONDITIONS } from './portfolio.mjs';
+import { SHOWCASE_CONDITIONS } from './portfolio-published.mjs';
 import { INVENTORY_SCHEMA, checkInventory, inventoryCommitment } from './portfolio-inventory.mjs';
 
 const data = JSON.parse(readFileSync(new URL('./portfolio-content.json', import.meta.url), 'utf8'));

@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, lstatSync, realpathSync, readdirSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CLAIMS, PRODUCTS, checkApprovals, checkPublished, granted, pagePath, requiredDigests as digestsFor, validHash } from './portfolio-published.mjs';
 import { MEDIA_ROOT, validateShowcase, showcaseCover, showcaseGallery, showcaseImage } from './portfolio-showcase.mjs';
 import { approvals } from './portfolio-approvals.mjs';
 
@@ -9,14 +9,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const EMAIL = 'northsignalstudio@proton.me';
 const CONTACT = `mailto:${EMAIL}?subject=North%20Signal%20Studio%20portfolio%20inquiry`;
 const TEST_CONTACT = `mailto:${EMAIL}?subject=North%20Signal%20Studio%20test%20access`;
-const PRODUCTS = [
-  ['timerline',['macos','ios','android']],
-  ['myram',['ios','macos','android']],
-  ['lifeline',['ios','macos','android']],
-  ['runline',['ios','macos','android']],
-  ['farmline',['ios','macos','android']],
-  ['homepage-dashboard',['macos']]
-];
 const NAMES={timerline:'Timerline',myram:'MyRAM',lifeline:'Lifeline',runline:'Runline',farmline:'Farmline','homepage-dashboard':'Homepage Dashboard'};
 // Product copy renders only with the product's approved showcase. An optional
 // `planned` entry is the approved status of a platform that has no availability
@@ -35,14 +27,6 @@ const COPY = {
 const UNCONFIRMED={shown:'Demonstration shown; availability not confirmed',none:'Availability not confirmed'};
 const PRODUCT_ICONS = Object.freeze({timerline:'timerline',myram:'myram',lifeline:'lifeline','homepage-dashboard':'homepage-dashboard'});
 const LABEL = {macos:'macOS',ios:'iOS',android:'Android',showcase:'Showcase'};
-const CLAIMS = {
-  timerline: {named:'Named independent stopwatches and countdown timers.',display:'Digital and analog timer displays.',restore:'Timer state restoration across app lifecycle changes.',alarm:'Native timer alarm behavior.'},
-  myram: {notes:'Note capture and editing.',pins:'Pinned Highlights.',attachments:'Picture attachments.',ocr:'Text extraction from pictures.', 'two-way-sync':'Demonstrated bidirectional synchronization between iOS and macOS.'},
-  lifeline: {synthetic:'Medication and action organization demonstrated using synthetic data.'},
-  runline: {event:'Fictional event entries and result workflow.',display:'Event display workflow.'},
-  farmline: {reference:'Fictional offline reference workflow; not operating guidance.'},
-  'homepage-dashboard': {tickets:'Synthetic project and ticket lifecycle.',exchange:'Reviewed native JSON import and export using synthetic tickets.',history:'Activity history demonstrated with synthetic records.'}
-};
 const STATES = {planned:'Not available yet',public:'Public release',testing:'Restricted testing',demo:'Demonstration'};
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const fail = msg => { throw new Error(msg); };
@@ -51,42 +35,6 @@ function fields(x, names, where) {
 }
 function str(x, where, max=1000) {
   if (typeof x !== 'string' || !x.trim() || x.length>max || /[\u0000-\u001f\u007f]/u.test(x)) fail(`Invalid text: ${where}`);
-}
-function canonical(x) {
-  if (Array.isArray(x)) return '['+x.map(canonical).join(',')+']';
-  if (isObject(x)) return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}';
-  return JSON.stringify(x);
-}
-const sha256 = b => createHash('sha256').update(b).digest('hex');
-export const digest = x => sha256(canonical(x));
-// One condition-bound approval contract for every public activation:
-// `<product>/<platform>` availability records, the `myram/sync-pair` record pair
-// and `<product>/showcase` media groups. There is no time expiry. An approval
-// stays valid only while every listed renewal condition is unchanged, because
-// each condition's subject is part of the approved digest:
-//   media-content            exact files, hashes, captions, transcripts, alt and public text
-//   associated-claims        claim texts, the product's availability records and
-//                            the exact published output (publishedFor)
-//   build-provenance         private inventory commitment (inventorySha256) or record version
-//   privacy-classification   private inventory commitment (privacy and consent review)
-//   distribution-eligibility the product's platform states and actions
-// Changing any of them changes the digest, so the approval must be renewed.
-export const SHOWCASE_CONDITIONS=Object.freeze(['media-content','associated-claims','build-provenance','privacy-classification','distribution-eligibility']);
-export const RECORD_CONDITIONS=Object.freeze(['record-content','associated-claims','build-provenance','distribution-eligibility']);
-const conditionsFor=key=>key.endsWith('/showcase')?SHOWCASE_CONDITIONS:RECORD_CONDITIONS;
-function activationDigest(key,content,published){
-  const [product,scope]=key.split('/');const conditions=conditionsFor(key);
-  if(scope==='showcase')return digest({key,conditions,content,claimTexts:CLAIMS[product],published});
-  const binding=r=>({record:r,claimTexts:r.claims.map(c=>CLAIMS[product][c])});
-  return digest({key,conditions,content:Array.isArray(content)?content.map(binding):binding(content),published});
-}
-const validHash = x => typeof x==='string' && /^[a-f0-9]{64}$/.test(x);
-// An activation needs a well-formed policy entry before anything else about it
-// is checked. Its digest is compared once the pages it would publish exist.
-function granted(key, policy) {
-  if (!Object.hasOwn(policy,key)) fail(`No reviewed activation: ${key}`);
-  const a=policy[key]; fields(a,['sha256','conditions'],key+' approval');
-  if (!Array.isArray(a.conditions)||a.conditions.join('|')!==conditionsFor(key).join('|')) fail(`Approval renewal conditions missing or weakened: ${key}`);
 }
 function publicURL(s, platform) {
   str(s,'distribution URL',500);
@@ -101,16 +49,16 @@ function publicURL(s, platform) {
 }
 // Never expose beta binaries, invite links or contact details in testing text.
 const PRIVATE_AUDIENCE=/(?:[a-z][a-z0-9+.-]*:\/\/|www\.|testflight|@|\/Users\/|\/Volumes\/)/i;
-// Returns the validated showcases and every activation that needs an approval.
+// Returns the validated showcases. grant(key) is called for every activation
+// that needs an approval, before anything else about it is checked.
 function validate(data,root,grant) {
   fields(data,['schemaVersion','products'],'manifest');if(data.schemaVersion!==2||!Array.isArray(data.products)||data.products.length!==PRODUCTS.length)fail('Unexpected manifest version or product set');
-  let size=0;const referenced=new Set(),showcases={},activations=[];
-  const activate=(key,content)=>{grant(key);activations.push([key,content]);};
+  let size=0;const referenced=new Set(),showcases={};
   for(const [i,p] of data.products.entries()){
     const [id,platforms]=PRODUCTS[i];fields(p,['id','platforms','showcase'],'product');if(p.id!==id||!Array.isArray(p.platforms)||p.platforms.length!==platforms.length)fail('Product order or platform set mismatch');
     let assets=new Map();showcases[id]=null;
     if(p.showcase!==null){
-      activate(id+'/showcase',{showcase:p.showcase,platforms:p.platforms});
+      grant(id+'/showcase');
       const v=validateShowcase(root,id,platforms,p.showcase);size+=v.bytes;assets=v.assets;
       for(const path of v.paths){if(referenced.has(path))fail('Duplicate media path');referenced.add(path);}
       showcases[id]=p.showcase;
@@ -123,7 +71,7 @@ function validate(data,root,grant) {
       if(id==='myram'&&r.id==='android'&&r.claims?.includes?.('two-way-sync'))fail('Android MyRAM sync claims not eligible');
       str(r.version,'version',100);str(r.requirements,'requirements',500);
       if(!Array.isArray(r.claims)||r.claims.length>3||new Set(r.claims).size!==r.claims.length||r.claims.some(s=>typeof s!=='string'||!Object.hasOwn(CLAIMS[id],s)))fail('Invalid claims');
-      activate(id+'/'+r.id,r);
+      grant(id+'/'+r.id);
       // Record media can only reference an asset of this product's approved showcase.
       if(r.media!==null&&!(typeof r.media==='string'&&assets.get(r.media)?.platforms.includes(r.id)))fail('Media must reference an approved showcase asset for this platform');
       if(r.state==='public'){
@@ -142,14 +90,14 @@ function validate(data,root,grant) {
   if(apple.some(r=>r.claims?.includes('two-way-sync'))){
     const video=r=>typeof r.media==='string'&&showcases.myram?.assets.find(a=>a.id===r.media)?.type==='video';
     if(!apple.every(r=>['testing','public'].includes(r.state)&&r.claims.includes('two-way-sync'))||!apple.some(video))fail('MyRAM sync requires the approved compatible iOS/macOS release or testing pair and demo video');
-    activate('myram/sync-pair',apple);
+    grant('myram/sync-pair');
   }
   // Every file under the single media root must belong to an approved showcase.
   const mediaRoot=join(root,MEDIA_ROOT);
   function scan(dir){if(!lstatSync(dir).isDirectory()||realpathSync(dir)!==join(realpathSync(root),dir.slice(root.length+1)))fail('Invalid media directory');for(const n of readdirSync(dir)){const p=join(dir,n),st=lstatSync(p);if(st.isDirectory())scan(p);else if(!st.isFile()||!referenced.has(p.slice(root.length+1)))fail('Unapproved media file: '+p.slice(root.length+1));}}
   let present=true;try{lstatSync(mediaRoot);}catch(err){if(err.code!=='ENOENT')throw err;present=false;}
   if(present)scan(mediaRoot);
-  if(size>150_000_000)fail('Media budget exceeded');return {showcases,activations};
+  if(size>150_000_000)fail('Media budget exceeded');return showcases;
 }
 const e = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const route=(id,home=false)=>id==='lifeline'?(home?'lifeline.html':'/lifeline.html'):`/${id}/`;
@@ -179,7 +127,6 @@ function productOutput({id,platforms},group,root){
   return {card:card({id,platforms},route(id,true),name,copy,group),page:id==='lifeline'?lifelineBlock(copy,gallery,sections):productPage(name,copy,gallery,sections)};
 }
 const START='<!-- portfolio-showcase:start -->',END='<!-- portfolio-showcase:end -->';
-const pagePath=id=>id==='lifeline'?'lifeline.html':`${id}/index.html`;
 function assemble(data,showcases,originalLifeline,root){
   const out={},pages=data.products.map(p=>productOutput(p,showcases[p.id],root));
   out['index.html']=homePage(pages.slice(0,2).map(p=>p.card).join(''),pages.slice(2).map(p=>p.card).join(''));
@@ -199,65 +146,22 @@ function assemble(data,showcases,originalLifeline,root){
   }
   return out;
 }
-// Every local file a published page loads, by path and SHA-256, except approved
-// showcase media, which each showcase binds file by file. Whatever could change a
-// page without changing bytes bound here fails: scripts, frames, a base URL,
-// external files, and files loaded by a stylesheet.
-function loadedFiles(path,html,root){
-  const files={},refs=[];
-  if(/<(?:script|base|i?frame|object|embed)\b/i.test(html))fail(`Published page has an element that cannot be approved: ${path}`);
-  for(const [tag] of html.replace(/<!--[\s\S]*?-->/g,'').matchAll(/<[a-z][^>]*>/gi))for(const [,name,a,b,c] of tag.matchAll(/\s([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)){
-    const value=a??b??c,attribute=name.toLowerCase();
-    if(attribute==='srcset')refs.push(...value.split(',').map(x=>x.trim().split(/\s+/)[0]));
-    else if(['src','poster'].includes(attribute)||(attribute==='href'&&/^<link\b/i.test(tag)))refs.push(value);
-  }
-  const noNested=(where,text)=>{if(/@import|url\s*\(/i.test(text))fail(`Stylesheet loads another file: ${where}`);};
-  noNested(path,html);
-  for(const ref of refs){
-    const url=new URL(ref,'https://site.invalid/'+path);
-    if(url.origin!=='https://site.invalid')fail(`Published page loads an external file: ${path}`);
-    const file=decodeURIComponent(url.pathname).slice(1);if(file.startsWith(MEDIA_ROOT+'/')||Object.hasOwn(files,file))continue;
-    let real;try{real=lstatSync(join(root,file)).isFile()&&realpathSync(join(root,file));}catch{real=null;}
-    if(real!==join(realpathSync(root),file))fail(`Published page loads a missing or nonregular file: ${file}`);
-    const bytes=readFileSync(real);
-    if(file.endsWith('.css'))noNested(file,bytes.toString('utf8'));
-    files[file]=sha256(bytes);
-  }
-  return files;
-}
-// What one product's approvals bind, as published bytes: its whole page, the
-// whole home page, any page whose product has no approval of its own, and every
-// file those pages load. Every published page is therefore bound by an approval,
-// however its text got there: copy, template, page assembly, stylesheet or the
-// hand-written part of lifeline.html.
-function publishedFor(product,out,approvedProducts,root){
-  const bound={};
-  for(const [path,html] of Object.entries(out)){
-    const owner=PRODUCTS.map(([id])=>id).find(id=>pagePath(id)===path);
-    if(owner&&owner!==product&&approvedProducts.has(owner))continue;
-    Object.assign(bound,{[path]:sha256(html)},loadedFiles(path,html,root));
-  }
-  return bound;
-}
-function build(data,originalLifeline,root,grant){
-  const {showcases,activations}=validate(data,root,grant);
-  const out=assemble(data,showcases,originalLifeline,root),approvedProducts=new Set(activations.map(([key])=>key.split('/')[0]));
-  return {out,digests:Object.fromEntries(activations.map(([key,content])=>[key,activationDigest(key,content,publishedFor(key.split('/')[0],out,approvedProducts,root))]))};
-}
-// The only way to get pages: every activation's approval must match them exactly.
+// Pages for an approved manifest. This check stops an unapproved change early;
+// the check that matters reads the finished files (checkPublished), because
+// nothing here can vouch for what happens to a page after it is returned.
 export function render(data,originalLifeline,{root=ROOT,policy=approvals}={}){
-  const {out,digests}=build(data,originalLifeline,root,key=>granted(key,policy));
-  for(const [key,sha] of Object.entries(digests))if(policy[key].sha256!==sha)fail(`Approval does not bind exact content: ${key}`);
-  return out;
+  const pages=Object.freeze(assemble(data,validate(data,root,key=>granted(key,policy)),originalLifeline,root));
+  checkApprovals(data,pages,{root,policy});return pages;
 }
 // The digest each activation would need. For review only: it approves nothing.
-export const requiredDigests=(data,originalLifeline,{root=ROOT}={})=>build(data,originalLifeline,root,()=>{}).digests;
+export const requiredDigests=(data,originalLifeline,{root=ROOT}={})=>digestsFor(data,assemble(data,validate(data,root,()=>{}),originalLifeline,root),root);
 function main(){
   const args=process.argv.slice(2);if(args.length!==1||!['--write','--check','--digests'].includes(args[0]))fail('Usage: node scripts/portfolio.mjs --write|--check|--digests');
   const data=JSON.parse(readFileSync(join(ROOT,'scripts/portfolio-content.json'),'utf8')),lifeline=readFileSync(join(ROOT,'lifeline.html'),'utf8');
   if(args[0]==='--digests'){for(const [key,sha] of Object.entries(requiredDigests(data,lifeline)))console.log(`${sha}  ${key}${approvals[key]?.sha256===sha?'':'  (not approved)'}`);return;}
   const output=render(data,lifeline);
   for(const [path,content] of Object.entries(output)){const target=join(ROOT,path);if(args[0]==='--write'){mkdirSync(dirname(target),{recursive:true});writeFileSync(target,content);}else if(readFileSync(target,'utf8')!==content)fail(`Generated page stale: ${path}`);}
+  checkPublished(ROOT);
   console.log(`PASS: ${Object.keys(output).length} portfolio pages ${args[0]}`);
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main();
+if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url))main();

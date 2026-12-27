@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withoutGitVars } from './git-env.mjs';
-import { SHOWCASE_CONDITIONS } from './portfolio.mjs';
+import { SHOWCASE_CONDITIONS } from './portfolio-published.mjs';
 import { INVENTORY_SCHEMA, inventoryCommitment } from './portfolio-inventory.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -118,7 +118,7 @@ try {
   function hooked(body) {
     const { dir, inv } = repo(); assert.equal(run(dir, inv).status, 0);
     writeFileSync(join(dir, '.gitignore'), 'ignored/\n'); writeFileSync(join(dir, 'scripts/portfolio.mjs'), '// fixture\n');
-    writeFileSync(join(dir, 'scripts/verify-portfolio.mjs'), `import { mkdirSync, rmSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process';\nconst dirty = () => { writeFileSync('scripts/portfolio.mjs', 'changed'); writeFileSync('untracked.txt', 'x'); mkdirSync('ignored/nested', { recursive: true }); writeFileSync('ignored/nested/f', 'x'); };\n${body}\n`);
+    writeFileSync(join(dir, 'scripts/verify-portfolio.mjs'), `import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process';\nconst dirty = () => { writeFileSync('scripts/portfolio.mjs', 'changed'); writeFileSync('untracked.txt', 'x'); mkdirSync('ignored/nested', { recursive: true }); writeFileSync('ignored/nested/f', 'x'); };\n${body}\n`);
     git(dir, 'add', '-A'); git(dir, '-c', 'user.name=t', '-c', 'user.email=t@localhost', 'commit', '-qm', 'stub');
     const scratch = mkdtempSync(join(tmp, 'hook-tmp-')), operator = join(dir, '..', `operator-${n}`);
     // An operator's own dirty worktree of the same repository must never be touched.
@@ -167,6 +167,6 @@ try {
     const r = push(h); assert.equal(r.status, 1); assert.match(r.stderr, /no longer the checkout this hook created; not removing it/);
     assert.equal(readFileSync(join(h.dir, '.gitignore'), 'utf8'), 'ignored/\n# operator edit\n'); assert.equal(readFileSync(join(inside, 'operator.txt'), 'utf8'), 'operator work');
   });
-  for (const [what, body] of [['worktree', "const at = process.cwd(); process.chdir('/'); rmSync(at, { recursive: true });"], ['temporary directory', "const at = process.cwd(); process.chdir('/'); rmSync(at + '/..', { recursive: true });"]]) await test(`verification that deleted its ${what} leaves no stale registration`, () => { const h = hooked(body), r = push(h); assert.equal(r.status, 0, r.stderr); assertClean(h); });
+  for (const [what, body] of [['worktree', "const at = process.cwd(); process.chdir('/'); rmSync(at, { recursive: true });"], ['temporary directory', "const at = process.cwd(); process.chdir('/'); rmSync(at.slice(0, at.lastIndexOf('/')), { recursive: true });"]]) await test(`verification that deleted its ${what} leaves no stale registration`, () => { const h = hooked(`${body} console.log('LEFT ' + readdirSync(process.env.TMPDIR).length);`), r = push(h); assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, what === 'worktree' ? /^LEFT 1$/m : /^LEFT 0$/m, `the stub did not delete exactly its ${what}`); assertClean(h); });
   console.log(`PASS: ${tests} git hook test groups`);
 } finally { rmSync(tmp, { recursive: true, force: true }); }
