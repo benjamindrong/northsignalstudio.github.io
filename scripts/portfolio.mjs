@@ -19,18 +19,19 @@ const PRODUCTS = [
 ];
 const NAMES={timerline:'Timerline',myram:'MyRAM',lifeline:'Lifeline',runline:'Runline',farmline:'Farmline','homepage-dashboard':'Homepage Dashboard'};
 // Product copy is approved content: activationDigest() binds it, and it renders
-// only with the product's approved showcase. It must not state availability.
+// only with the product's approved showcase. An optional `planned` entry is the
+// approved status of a platform that has no availability record yet.
 const COPY = {
   timerline: {description:'Independent stopwatches and countdown timers.',headline:'Timers that work the way you do.',intro:'See the separate platform availability below.'},
-  myram: {description:'Local-first notes that keep important information visible and synchronized.',headline:'Keep important information close.',intro:'MyRAM is designed for local-first note capture and direct device synchronization. See the separate platform availability below.'},
+  myram: {description:'Local-first notes that keep important information visible and synchronized.',headline:'Keep important information close.',intro:'MyRAM is designed for local-first note capture and direct device synchronization. See the separate platform availability below. Android synchronization is not ready and Android release is planned.',planned:{android:'Release planned; synchronization not ready'}},
   lifeline: {description:'Private personal health organization.',headline:'Private personal health organization.',intro:'Development and demonstration use synthetic or approved non-production data.'},
   runline: {description:'Event operations and result workflows.',headline:'Keep event operations organized.',intro:'Event workflow demonstrations use fictional entries and results.'},
   farmline: {description:'Offline agricultural reference workflows.',headline:'Agricultural reference workflows.',intro:'The fictional offline-reference demonstration uses non-operational data. This is not operating guidance or a claim of field-use readiness.'},
   'homepage-dashboard': {description:'Project management and development tooling.',headline:'Organize project and development work.',intro:'The demonstration uses synthetic project and ticket data. The public showcase is separate from live internal workspaces.'}
 };
-// A platform without an approved availability record has only these two neutral
-// states, chosen from approved showcase coverage. Neither depends on the product
-// or asserts a release, a plan or an unavailability.
+// Any other platform without an approved availability record has only these two
+// neutral states, chosen from approved showcase coverage. Neither asserts a
+// release, a plan or an unavailability.
 const UNCONFIRMED={shown:'Demonstration shown; availability not confirmed',none:'Availability not confirmed'};
 const PRODUCT_ICONS = Object.freeze({timerline:'timerline',myram:'myram',lifeline:'lifeline','homepage-dashboard':'homepage-dashboard'});
 const LABEL = {macos:'macOS',ios:'iOS',android:'Android',showcase:'Showcase'};
@@ -149,8 +150,8 @@ export function validate(data,{root=ROOT,policy=approvals}={}) {
 }
 const e = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const route=(id,home=false)=>id==='lifeline'?(home?'lifeline.html':'/lifeline.html'):`/${id}/`;
-function status(r,group){return r.state!=='planned'?STATES[r.state]:group?.assets.some(a=>a.platforms.includes(r.id))?UNCONFIRMED.shown:UNCONFIRMED.none;}
-function platform(r,claims,group){let s=`<section class="platform"><h3>${LABEL[r.id]}</h3><p class="small">${e(status(r,group))}</p>`;if(r.state!=='planned'){
+function status(r,copy,group){return r.state!=='planned'?STATES[r.state]:copy?.planned?.[r.id]?copy.planned[r.id]:group?.assets.some(a=>a.platforms.includes(r.id))?UNCONFIRMED.shown:UNCONFIRMED.none;}
+function platform(r,claims,copy,group){let s=`<section class="platform"><h3>${LABEL[r.id]}</h3><p class="small">${e(status(r,copy,group))}</p>`;if(r.state!=='planned'){
   s+=`<p>Version: ${e(r.version)}</p><p>${e(r.requirements)}</p>`;
   if(r.claims.length)s+=`<ul>${r.claims.map(c=>`<li>${e(claims[c])}</li>`).join('')}</ul>`;
   if(r.state==='public'){const type=publicURL(r.action.url,r.id);s+=`<p><a href="${e(r.action.url)}">${type==='Download'?'Download '+LABEL[r.id]+' installer':'View on '+type}</a></p>`;if(r.action.checksum)s+=`<p class="small">SHA-256: <code>${e(r.action.checksum)}</code></p>`;}
@@ -164,7 +165,7 @@ function productIcon(id){return Object.hasOwn(PRODUCT_ICONS,id)?`<img src="/asse
 // Page templates take all product text as arguments. templateText() renders every
 // one of them with placeholders, so fixed wording cannot change unnoticed.
 function page(title,desc,body){return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="${e(desc)}"><title>${e(title)}</title><link rel="icon" type="image/png" href="/icon.png"><link rel="stylesheet" href="/assets/studio-theme.css"><link rel="stylesheet" href="/portfolio/style.css"><link rel="stylesheet" href="/portfolio/showcase.css"></head><body><a class="skip" href="#main">Skip to content</a><header><div class="wrap"><nav aria-label="Main navigation"><a class="brand" href="/"><img src="/icon.png" width="36" height="36" alt="">North Signal Studio</a><div class="navlinks"><a href="/#projects">Projects</a><a href="/#approach">Engineering</a><a href="/#contact">Contact</a></div></nav></div></header><main id="main" class="wrap">${body}</main><footer><div class="wrap"><a href="/support.html">Support</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms &amp; Conditions</a><a href="/dashboard/">Open Flight Control</a></div></footer></body></html>\n`;}
-const card=(p,home,name,copy,group)=>`<article class="card">${showcaseCover(group)}<div class="content"><div class="product-heading">${productIcon(p.id)}<h3>${e(name)}</h3></div>${copy?`<p>${e(copy.description)}</p>`:''}<div class="status">${p.platforms.map(x=>`<div>${LABEL[x.id]} — ${e(status(x,group))}</div>`).join('')}</div><p><a class="details" href="${home}">Explore ${e(name)}</a></p></div></article>`;
+const card=(p,home,name,copy,group)=>`<article class="card">${showcaseCover(group)}<div class="content"><div class="product-heading">${productIcon(p.id)}<h3>${e(name)}</h3></div>${copy?`<p>${e(copy.description)}</p>`:''}<div class="status">${p.platforms.map(x=>`<div>${LABEL[x.id]} — ${e(status(x,copy,group))}</div>`).join('')}</div><p><a class="details" href="${home}">Explore ${e(name)}</a></p></div></article>`;
 const homePage=(featured,more)=>page('North Signal Studio','Independent software development and privacy-conscious applications.',`<section class="hero"><div class="eyebrow">Independent software development</div><h1>Focused software.<br>Built around real needs.</h1><p class="lead">A portfolio of native and cross-platform applications, designed to keep important information close, useful, and under your control.</p><a href="#projects">Explore the projects</a></section><section id="projects" aria-labelledby="featured"><h2 id="featured">Featured projects</h2><div class="grid">${featured}</div><h2>More projects</h2><div class="grid">${more}</div></section><section id="approach"><h2>Engineering approach</h2><p class="lead">Native platform behavior, privacy-conscious design and evidence-based verification.</p></section>${contact()}`);
 const productPage=(name,copy,gallery,sections)=>page(`${name} — North Signal Studio`,copy?.description??name,`<p class="breadcrumbs"><a href="/">Projects</a> / ${e(name)}</p><section class="hero"><div class="eyebrow">${e(name)}</div><h1>${e(copy?.headline??name)}</h1>${copy?`<p class="lead">${e(copy.description)}</p><p>${e(copy.intro)}</p>`:''}</section>${gallery}<section aria-labelledby="availability"><h2 id="availability">Availability</h2><div class="platforms">${sections}</div></section>${contact()}`);
 const lifelineBlock=(copy,gallery,sections)=>`${START}\n<section aria-labelledby="portfolio-availability"><h2 id="portfolio-availability">Portfolio availability</h2>${copy?`<p>${e(copy.intro)}</p>`:''}${gallery?'<link rel="stylesheet" href="/portfolio/showcase.css">':''}${gallery}${sections}<p><a href="/">Explore the portfolio</a></p></section>\n${END}\n`;
@@ -173,7 +174,7 @@ const lifelineBlock=(copy,gallery,sections)=>`${START}\n<section aria-labelledby
 // render. render() and templateText() share this single path.
 function productOutput({id,platforms},group,root,read){
   const copy=group?COPY[id]:null,name=NAMES[id];
-  const gallery=showcaseGallery(group,root,read),sections=platforms.map(r=>platform(r,CLAIMS[id],group)).join('');
+  const gallery=showcaseGallery(group,root,read),sections=platforms.map(r=>platform(r,CLAIMS[id],copy,group)).join('');
   return {card:card({id,platforms},route(id,true),name,copy,group),page:id==='lifeline'?lifelineBlock(copy,gallery,sections):productPage(name,copy,gallery,sections)};
 }
 // The product's real copy and every template, state and action label, rendered

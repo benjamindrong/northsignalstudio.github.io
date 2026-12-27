@@ -25,7 +25,7 @@ assert.equal(Object.values(pages).map(s=>[...s.matchAll(/<figure class="showcase
 const statuses=html=>[...html.matchAll(/<h3>(iOS|macOS|Android)<\/h3><p class="small">([^<]+)</g)].map(m=>m[1]+': '+m[2]).join(' | ');
 const SHOWN='Demonstration shown; availability not confirmed',NONE='Availability not confirmed';
 assert.equal(statuses(pages['timerline/index.html']),`macOS: ${SHOWN} | iOS: ${SHOWN} | Android: ${SHOWN}`);
-assert.equal(statuses(pages['myram/index.html']),`iOS: ${SHOWN} | macOS: ${SHOWN} | Android: ${NONE}`);
+assert.equal(statuses(pages['myram/index.html']),`iOS: ${SHOWN} | macOS: ${SHOWN} | Android: Release planned; synchronization not ready`);
 for(const p of ['lifeline.html','runline/index.html','farmline/index.html'])assert.equal(statuses(pages[p]),`iOS: ${NONE} | macOS: ${NONE} | Android: ${SHOWN}`,p);
 assert.equal(statuses(pages['homepage-dashboard/index.html']),`macOS: ${SHOWN}`);
 for(const [p,html] of Object.entries(pages)){
@@ -46,6 +46,10 @@ for(const [p,html] of Object.entries(pages)){
       ['status with a demonstration','Demonstration shown; availability not confirmed','Available now'],
       ['status without a demonstration',"none:'Availability not confirmed'","none:'Release planned'"],
       ['product introduction','See the separate platform availability below.\'},\n  myram','Timerline is available on the App Store.\'},\n  myram'],
+      ['approved planned status','Release planned; synchronization not ready','Released on Google Play'],
+      ['approved planned status removed',",planned:{android:'Release planned; synchronization not ready'}",''],
+      ['planned status added to another product',"See the separate platform availability below.'},\n  myram","See the separate platform availability below.',planned:{ios:'Release planned'}},\n  myram"],
+      ['planned-release introduction','Android synchronization is not ready and Android release is planned.','Android synchronization is ready.'],
       ['product description','Event operations and result workflows.','Runline is released on Android.'],
       ['product headline','Agricultural reference workflows.\',intro','Now on Google Play.\',intro'],
       ['home page text','A portfolio of native and cross-platform applications','Released native and cross-platform applications'],
