@@ -10,16 +10,28 @@ const EMAIL = 'northsignalstudio@proton.me';
 const CONTACT = `mailto:${EMAIL}?subject=North%20Signal%20Studio%20portfolio%20inquiry`;
 const TEST_CONTACT = `mailto:${EMAIL}?subject=North%20Signal%20Studio%20test%20access`;
 const PRODUCTS = [
-  ['timerline','Timerline','Independent stopwatches and countdown timers.','Timers that work the way you do.','Each Timerline platform is released independently after its release requirements are met.',['macos','ios','android'],{'*':'Release availability not confirmed'}],
-  ['myram','MyRAM','Local-first notes that keep important information visible and synchronized.','Keep important information close.','MyRAM is designed for local-first note capture and direct device synchronization. See the separate platform availability below. Android synchronization is not ready and Android release is planned.',['ios','macos','android'],{android:'Release planned; synchronization not ready','*':'Release and testing availability not confirmed'}],
-  ['lifeline','Lifeline','Private personal health organization.','Private personal health organization.','Development and demonstration use synthetic or approved non-production data.',['ios','macos','android'],null],
-  ['runline','Runline','Event operations and result workflows.','Keep event operations organized.','Event workflow demonstrations use fictional entries and results.',['ios','macos','android'],null],
-  ['farmline','Farmline','Offline agricultural reference workflows.','Agricultural reference workflows.','The fictional offline-reference demonstration uses non-operational data. This is not operating guidance or a claim of field-use readiness.',['ios','macos','android'],null],
-  ['homepage-dashboard','Homepage Dashboard','Project management and development tooling.','Organize project and development work.','The demonstration uses synthetic project and ticket data. The public showcase is separate from live internal workspaces.',['macos'],null]
+  ['timerline',['macos','ios','android']],
+  ['myram',['ios','macos','android']],
+  ['lifeline',['ios','macos','android']],
+  ['runline',['ios','macos','android']],
+  ['farmline',['ios','macos','android']],
+  ['homepage-dashboard',['macos']]
 ];
-// The last PRODUCTS field is the honest status of a planned platform on a release
-// track. Without one, a planned platform is "Demonstration only" when an approved
-// showcase asset covers it. Availability claims come only from approved records.
+const NAMES={timerline:'Timerline',myram:'MyRAM',lifeline:'Lifeline',runline:'Runline',farmline:'Farmline','homepage-dashboard':'Homepage Dashboard'};
+// Product copy is approved content: activationDigest() binds it, and it renders
+// only with the product's approved showcase. It must not state availability.
+const COPY = {
+  timerline: {description:'Independent stopwatches and countdown timers.',headline:'Timers that work the way you do.',intro:'See the separate platform availability below.'},
+  myram: {description:'Local-first notes that keep important information visible and synchronized.',headline:'Keep important information close.',intro:'MyRAM is designed for local-first note capture and direct device synchronization. See the separate platform availability below.'},
+  lifeline: {description:'Private personal health organization.',headline:'Private personal health organization.',intro:'Development and demonstration use synthetic or approved non-production data.'},
+  runline: {description:'Event operations and result workflows.',headline:'Keep event operations organized.',intro:'Event workflow demonstrations use fictional entries and results.'},
+  farmline: {description:'Offline agricultural reference workflows.',headline:'Agricultural reference workflows.',intro:'The fictional offline-reference demonstration uses non-operational data. This is not operating guidance or a claim of field-use readiness.'},
+  'homepage-dashboard': {description:'Project management and development tooling.',headline:'Organize project and development work.',intro:'The demonstration uses synthetic project and ticket data. The public showcase is separate from live internal workspaces.'}
+};
+// A platform without an approved availability record has only these two neutral
+// states, chosen from approved showcase coverage. Neither depends on the product
+// or asserts a release, a plan or an unavailability.
+const UNCONFIRMED={shown:'Demonstration shown; availability not confirmed',none:'Availability not confirmed'};
 const PRODUCT_ICONS = Object.freeze({timerline:'timerline',myram:'myram',lifeline:'lifeline','homepage-dashboard':'homepage-dashboard'});
 const LABEL = {macos:'macOS',ios:'iOS',android:'Android',showcase:'Showcase'};
 const CLAIMS = {
@@ -51,7 +63,8 @@ export const digest = x => createHash('sha256').update(canonical(x)).digest('hex
 // stays valid only while every listed renewal condition is unchanged, because
 // each condition's subject is part of the approved digest:
 //   media-content            exact files, hashes, captions, transcripts, alt and public text
-//   associated-claims        claim texts and the product's availability records
+//   associated-claims        claim texts, product copy, every fixed template text
+//                            (templateText) and the product's availability records
 //   build-provenance         private inventory commitment (inventorySha256) or record version
 //   privacy-classification   private inventory commitment (privacy and consent review)
 //   distribution-eligibility the product's platform states and actions
@@ -60,10 +73,10 @@ export const SHOWCASE_CONDITIONS=Object.freeze(['media-content','associated-clai
 export const RECORD_CONDITIONS=Object.freeze(['record-content','associated-claims','build-provenance','distribution-eligibility']);
 const conditionsFor=key=>key.endsWith('/showcase')?SHOWCASE_CONDITIONS:RECORD_CONDITIONS;
 export function activationDigest(key,content){
-  const [product,scope]=key.split('/');const conditions=conditionsFor(key);
-  if(scope==='showcase')return digest({key,conditions,content,claimTexts:CLAIMS[product]});
+  const [product,scope]=key.split('/');const conditions=conditionsFor(key),templates=templateText(product);
+  if(scope==='showcase')return digest({key,conditions,content,claimTexts:CLAIMS[product],templates});
   const binding=r=>({record:r,claimTexts:r.claims.map(c=>CLAIMS[product][c])});
-  return digest({key,conditions,content:Array.isArray(content)?content.map(binding):binding(content)});
+  return digest({key,conditions,content:Array.isArray(content)?content.map(binding):binding(content),templates});
 }
 const validHash = x => typeof x==='string' && /^[a-f0-9]{64}$/.test(x);
 function approved(key, content, policy) {
@@ -90,7 +103,7 @@ export function validate(data,{root=ROOT,policy=approvals}={}) {
   fields(data,['schemaVersion','products'],'manifest');if(data.schemaVersion!==2||!Array.isArray(data.products)||data.products.length!==PRODUCTS.length)fail('Unexpected manifest version or product set');
   let size=0;const referenced=new Set(),showcases={};
   for(const [i,p] of data.products.entries()){
-    const [id,,,,,platforms]=PRODUCTS[i];fields(p,['id','platforms','showcase'],'product');if(p.id!==id||!Array.isArray(p.platforms)||p.platforms.length!==platforms.length)fail('Product order or platform set mismatch');
+    const [id,platforms]=PRODUCTS[i];fields(p,['id','platforms','showcase'],'product');if(p.id!==id||!Array.isArray(p.platforms)||p.platforms.length!==platforms.length)fail('Product order or platform set mismatch');
     let assets=new Map();showcases[id]=null;
     if(p.showcase!==null){
       approved(id+'/showcase',{showcase:p.showcase,platforms:p.platforms},policy);
@@ -136,14 +149,10 @@ export function validate(data,{root=ROOT,policy=approvals}={}) {
 }
 const e = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const route=(id,home=false)=>id==='lifeline'?(home?'lifeline.html':'/lifeline.html'):`/${id}/`;
-function status(i,r,group){
-  if(r.state!=='planned')return STATES[r.state];
-  const planned=PRODUCTS[i][6];if(planned)return planned[r.id]??planned['*'];
-  return group?.assets.some(a=>a.platforms.includes(r.id))?'Demonstration only':'Not available';
-}
-function platform(i,r,group){const id=PRODUCTS[i][0];let s=`<section class="platform"><h3>${LABEL[r.id]}</h3><p class="small">${e(status(i,r,group))}</p>`;if(r.state!=='planned'){
+function status(r,group){return r.state!=='planned'?STATES[r.state]:group?.assets.some(a=>a.platforms.includes(r.id))?UNCONFIRMED.shown:UNCONFIRMED.none;}
+function platform(r,claims,group){let s=`<section class="platform"><h3>${LABEL[r.id]}</h3><p class="small">${e(status(r,group))}</p>`;if(r.state!=='planned'){
   s+=`<p>Version: ${e(r.version)}</p><p>${e(r.requirements)}</p>`;
-  if(r.claims.length)s+=`<ul>${r.claims.map(c=>`<li>${e(CLAIMS[id][c])}</li>`).join('')}</ul>`;
+  if(r.claims.length)s+=`<ul>${r.claims.map(c=>`<li>${e(claims[c])}</li>`).join('')}</ul>`;
   if(r.state==='public'){const type=publicURL(r.action.url,r.id);s+=`<p><a href="${e(r.action.url)}">${type==='Download'?'Download '+LABEL[r.id]+' installer':'View on '+type}</a></p>`;if(r.action.checksum)s+=`<p class="small">SHA-256: <code>${e(r.action.checksum)}</code></p>`;}
   if(r.state==='testing')s+=`<p>${e(r.action.audience)}</p><p><a href="${TEST_CONTACT}">Request ${LABEL[r.id]} test access</a></p>`;
   const m=r.media&&group.assets.find(a=>a.id===r.media);
@@ -152,16 +161,47 @@ function platform(i,r,group){const id=PRODUCTS[i][0];let s=`<section class="plat
 }return s+'</section>';}
 const contact=()=>`<section id="contact" class="contact"><h2>Discuss a project</h2><p><a href="${CONTACT}">${EMAIL}</a></p><p class="small">For product assistance, see <a href="/support.html">support</a>. Please do not send sensitive personal data or credentials.</p></section>`;
 function productIcon(id){return Object.hasOwn(PRODUCT_ICONS,id)?`<img src="/assets/apps/${PRODUCT_ICONS[id]}.png" alt="" width="72" height="72">`:'';}
+// Page templates take all product text as arguments. templateText() renders every
+// one of them with placeholders, so fixed wording cannot change unnoticed.
 function page(title,desc,body){return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="${e(desc)}"><title>${e(title)}</title><link rel="icon" type="image/png" href="/icon.png"><link rel="stylesheet" href="/assets/studio-theme.css"><link rel="stylesheet" href="/portfolio/style.css"><link rel="stylesheet" href="/portfolio/showcase.css"></head><body><a class="skip" href="#main">Skip to content</a><header><div class="wrap"><nav aria-label="Main navigation"><a class="brand" href="/"><img src="/icon.png" width="36" height="36" alt="">North Signal Studio</a><div class="navlinks"><a href="/#projects">Projects</a><a href="/#approach">Engineering</a><a href="/#contact">Contact</a></div></nav></div></header><main id="main" class="wrap">${body}</main><footer><div class="wrap"><a href="/support.html">Support</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms &amp; Conditions</a><a href="/dashboard/">Open Flight Control</a></div></footer></body></html>\n`;}
+const card=(p,home,name,copy,group)=>`<article class="card">${showcaseCover(group)}<div class="content"><div class="product-heading">${productIcon(p.id)}<h3>${e(name)}</h3></div>${copy?`<p>${e(copy.description)}</p>`:''}<div class="status">${p.platforms.map(x=>`<div>${LABEL[x.id]} — ${e(status(x,group))}</div>`).join('')}</div><p><a class="details" href="${home}">Explore ${e(name)}</a></p></div></article>`;
+const homePage=(featured,more)=>page('North Signal Studio','Independent software development and privacy-conscious applications.',`<section class="hero"><div class="eyebrow">Independent software development</div><h1>Focused software.<br>Built around real needs.</h1><p class="lead">A portfolio of native and cross-platform applications, designed to keep important information close, useful, and under your control.</p><a href="#projects">Explore the projects</a></section><section id="projects" aria-labelledby="featured"><h2 id="featured">Featured projects</h2><div class="grid">${featured}</div><h2>More projects</h2><div class="grid">${more}</div></section><section id="approach"><h2>Engineering approach</h2><p class="lead">Native platform behavior, privacy-conscious design and evidence-based verification.</p></section>${contact()}`);
+const productPage=(name,copy,gallery,sections)=>page(`${name} — North Signal Studio`,copy?.description??name,`<p class="breadcrumbs"><a href="/">Projects</a> / ${e(name)}</p><section class="hero"><div class="eyebrow">${e(name)}</div><h1>${e(copy?.headline??name)}</h1>${copy?`<p class="lead">${e(copy.description)}</p><p>${e(copy.intro)}</p>`:''}</section>${gallery}<section aria-labelledby="availability"><h2 id="availability">Availability</h2><div class="platforms">${sections}</div></section>${contact()}`);
+const lifelineBlock=(copy,gallery,sections)=>`${START}\n<section aria-labelledby="portfolio-availability"><h2 id="portfolio-availability">Portfolio availability</h2>${copy?`<p>${e(copy.intro)}</p>`:''}${gallery?'<link rel="stylesheet" href="/portfolio/showcase.css">':''}${gallery}${sections}<p><a href="/">Explore the portfolio</a></p></section>\n${END}\n`;
+// Everything public about one product: its home card and its page or bounded
+// Lifeline block. Without an approved showcase only its name and neutral states
+// render. render() and templateText() share this single path.
+function productOutput({id,platforms},group,root,read){
+  const copy=group?COPY[id]:null,name=NAMES[id];
+  const gallery=showcaseGallery(group,root,read),sections=platforms.map(r=>platform(r,CLAIMS[id],group)).join('');
+  return {card:card({id,platforms},route(id,true),name,copy,group),page:id==='lifeline'?lifelineBlock(copy,gallery,sections):productPage(name,copy,gallery,sections)};
+}
+// The product's real copy and every template, state and action label, rendered
+// with placeholder records. Each approval binds the result, so a claim added to
+// any of them (shared or product-specific) invalidates the approval. Only
+// presentation attributes are ignored.
+const references=new Map();
+export function templateText(product){
+  if(references.has(product))return references.get(product);
+  const f=(ext,n)=>({path:`{path-${n}}.${ext}`,width:1,height:1});
+  const group={cover:'image',note:'{note}',assets:[{id:'image',type:'image',platform:'{platform}',platforms:['macos'],title:'{title}',alt:'{alt}',files:[f('png',1),f('webp',2)]},{id:'video',type:'video',platform:'{platform}',platforms:['macos'],title:'{title}',alt:'{alt}',files:[f('mp4',3),f('webp',4),f('vtt',5),f('txt',6)]}]};
+  const store={macos:'https://github.com/o/x-releases/releases/download/v/x.dmg',ios:'https://apps.apple.com/app/id1',android:'https://play.google.com/store/apps/details?id=x.y'};
+  const planned=['macos','ios','android'].map(id=>({id,state:'planned'}));
+  const active=(id,state,media,action)=>({id,state,version:'{version}',requirements:'{requirements}',claims:Object.keys(CLAIMS[product]),media,action});
+  const all=planned.flatMap(r=>[r,active(r.id,'public','video',{url:store[r.id],checksum:r.id==='macos'?'{checksum}':null}),active(r.id,'testing','video',{audience:'{audience}'}),active(r.id,'demo','image',null)]);
+  const out=[homePage('','')];
+  for(const [platforms,g] of [[all,group],[planned,null]])out.push(...Object.values(productOutput({id:product,platforms},g,null,()=>'{transcript}')));
+  references.set(product,out.map(h=>h.replace(/ (?:class|id|width|height|sizes|loading|decoding|preload)="[^"]*"/g,'')));
+  return references.get(product);
+}
 const START='<!-- portfolio-showcase:start -->',END='<!-- portfolio-showcase:end -->';
 export function render(data,originalLifeline,options={}){
-  const {showcases}=validate(data,options);const out={};const gallery=id=>showcaseGallery(showcases[id],options.root??ROOT);
-  function card(p,i){const [id,name,desc]=PRODUCTS[i];const r=p.platforms;const visual=showcaseCover(showcases[id]);return `<article class="card">${visual}<div class="content"><div class="product-heading">${productIcon(id)}<h3>${name}</h3></div><p>${e(desc)}</p><div class="status">${r.map(x=>`<div>${LABEL[x.id]} — ${e(status(i,x,showcases[id]))}</div>`).join('')}</div><p><a class="details" href="${route(id,true)}">Explore ${name}</a></p></div></article>`;}
-  out['index.html']=page('North Signal Studio','Independent software development and privacy-conscious applications.',`<section class="hero"><div class="eyebrow">Independent software development</div><h1>Focused software.<br>Built around real needs.</h1><p class="lead">A portfolio of native and cross-platform applications, designed to keep important information close, useful, and under your control.</p><a href="#projects">Explore the projects</a></section><section id="projects" aria-labelledby="featured"><h2 id="featured">Featured projects</h2><div class="grid">${data.products.slice(0,2).map(card).join('')}</div><h2>More projects</h2><div class="grid">${data.products.slice(2).map((p,i)=>card(p,i+2)).join('')}</div></section><section id="approach"><h2>Engineering approach</h2><p class="lead">Native platform behavior, privacy-conscious design and evidence-based verification.</p></section>${contact()}`);
-  for(const [i,p] of data.products.entries()){
-    const [id,name,desc,title,intro]=PRODUCTS[i];const sections=p.platforms.map(r=>platform(i,r,showcases[id])).join('');
+  const {showcases}=validate(data,options);const out={};
+  const pages=data.products.map(p=>productOutput(p,showcases[p.id],options.root??ROOT));
+  out['index.html']=homePage(pages.slice(0,2).map(p=>p.card).join(''),pages.slice(2).map(p=>p.card).join(''));
+  for(const [i,{id}] of data.products.entries()){
     if(id==='lifeline'){
-      const block=`${START}\n<section aria-labelledby="portfolio-availability"><h2 id="portfolio-availability">Portfolio availability</h2><p>${e(intro)}</p>${showcases[id]?'<link rel="stylesheet" href="/portfolio/showcase.css">':''}${gallery(id)}${sections}<p><a href="/">Explore the portfolio</a></p></section>\n${END}\n`;
+      const block=pages[i].page;
       const anchor='<p>\n    <a href="index.html">North Signal Studio</a>';
       const starts=originalLifeline.split(START).length-1,ends=originalLifeline.split(END).length-1;
       if(starts!==ends||starts>1)fail('Invalid Lifeline generated block markers');
@@ -171,7 +211,7 @@ export function render(data,originalLifeline,options={}){
       // No extra newline is inserted outside the bounded generated region.
       out['lifeline.html']=base.replace(anchor,block+anchor);continue;
     }
-    out[`${id}/index.html`]=page(`${name} — North Signal Studio`,desc,`<p class="breadcrumbs"><a href="/">Projects</a> / ${name}</p><section class="hero"><div class="eyebrow">${name}</div><h1>${e(title)}</h1><p class="lead">${e(desc)}</p><p>${e(intro)}</p></section>${gallery(id)}<section aria-labelledby="availability"><h2 id="availability">Availability</h2><div class="platforms">${sections}</div></section>${contact()}`);
+    out[`${id}/index.html`]=pages[i].page;
   }
   return out;
 }

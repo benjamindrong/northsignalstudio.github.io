@@ -8,6 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkAccessibility, expectedAccessibility } from './portfolio-accessibility.mjs';
+import { withoutGitVars } from './git-env.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CATALOG_PATH = 'verification/ui-catalog.json';
@@ -16,6 +18,10 @@ const ARTIFACT_EXT = { screenshot: '.png', accessibility: '-ax.txt' };
 export const AX_HEADER = '# accessibility-tree v1';
 const fail = msg => { throw new Error(msg); };
 const sha = b => createHash('sha256').update(b).digest('hex');
+// Always reads the named repository and its real objects: inherited GIT_* variables
+// and replacement refs must not be able to substitute another identity.
+const gitIn = (root, ...args) => execFileSync('git', ['-C', root, ...args], { env: { ...withoutGitVars(), GIT_NO_REPLACE_OBJECTS: '1' }, maxBuffer: 64 * 1024 * 1024 });
+export const pageFile = route => route === '/' ? 'index.html' : route.endsWith('/') ? route.slice(1) + 'index.html' : route.slice(1);
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const keys = (x, names, where) => { if (!isObject(x) || Object.keys(x).sort().join('|') !== [...names].sort().join('|')) fail(`Evidence ${where} has unexpected or missing fields`); };
 
@@ -41,7 +47,7 @@ export function checkRunDir(runDir, catalog) {
 // The verifier must run from a committed, clean checkout so the evidence binds
 // one immutable candidate.
 export function candidateIdentity(root = ROOT) {
-  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+  const git = (...args) => gitIn(root, ...args).toString().trim();
   const status = git('status', '--porcelain', '--untracked-files=all', '--ignored=no');
   if (status) fail('Working tree is not clean; commit the candidate before qualifying evidence:\n' + status);
   return { commit: git('rev-parse', 'HEAD'), tree: git('rev-parse', 'HEAD^{tree}') };
@@ -101,7 +107,8 @@ function listFiles(dir, base = dir) {
 }
 
 // Fails closed unless the sealed run proves every registered scenario and
-// checkpoint for `source` passed on `candidate`, with intact artifacts.
+// checkpoint for `source` passed on `candidate`, with intact artifacts and
+// accessibility trees that expose what the candidate's pages require.
 export function validateEvidence(runDir, { candidate, catalog, source = 'scripts/test-portfolio-browser.mjs' }) {
   if (!/^[0-9a-f]{40}$/.test(candidate ?? '')) fail('Expected candidate commit is required');
   let m; try { m = JSON.parse(readFileSync(join(runDir, 'manifests/run.json'), 'utf8')); } catch (e) { fail(`Missing or malformed evidence manifest: ${e.message}`); }
@@ -115,7 +122,7 @@ export function validateEvidence(runDir, { candidate, catalog, source = 'scripts
   if (!/^[0-9a-f]{40}$/.test(m.candidate.tree)) fail('Invalid candidate tree');
   keys(m.verifier, ['commit', 'source_sha256', 'catalog_sha256'], 'verifier');
   if (m.verifier.commit !== candidate) fail('Verifier was not run from the candidate commit');
-  const git = (...args) => execFileSync('git', ['-C', ROOT, ...args]);
+  const git = (...args) => gitIn(ROOT, ...args);
   if (m.candidate.tree !== git('rev-parse', candidate + '^{tree}').toString().trim()) fail('Evidence candidate tree mismatch');
   if (m.verifier.source_sha256 !== sha(git('show', candidate + ':' + source))) fail('Evidence verifier source hash mismatch');
   const catalogSha = sha(Buffer.from(JSON.stringify(catalog)));
@@ -142,7 +149,8 @@ export function validateEvidence(runDir, { candidate, catalog, source = 'scripts
   const present = listFiles(runDir).filter(f => f !== 'manifests/run.json');
   for (const f of present) if (!artifacts.has(f)) fail(`Unreferenced file in evidence run: ${f}`);
   const registered = catalogScenarios(catalog, source);
-  const seen = new Set();
+  const seen = new Set(), pages = new Map();
+  const pageAt = route => { if (!pages.has(route)) pages.set(route, expectedAccessibility(git('show', `${candidate}:${pageFile(route)}`).toString())); return pages.get(route); };
   for (const s of m.scenarios) {
     keys(s, ['id', 'result', 'checkpoints'], 'scenario');
     const reg = registered.find(r => r.id === s.id);
@@ -159,6 +167,7 @@ export function validateEvidence(runDir, { candidate, catalog, source = 'scripts
         const a = artifacts.get(c.artifacts[kind]);
         if (!a || a.evidence_kind !== kind || c.artifacts[kind] !== `raw/${s.id}/${c.id}${ARTIFACT_EXT[kind]}` || !a.supports.includes(`${s.id}/${c.id}`)) fail(`Checkpoint ${s.id}/${c.id} is missing bound ${kind} evidence`);
       }
+      checkAccessibility(readFileSync(join(runDir, c.artifacts.accessibility), 'utf8'), pageAt(c.route), `${s.id}/${c.id}`);
     }
   }
   for (const r of registered) if (!seen.has(r.id)) fail(`Registered scenario missing from evidence: ${r.id}`);
@@ -168,7 +177,7 @@ export function validateEvidence(runDir, { candidate, catalog, source = 'scripts
 // The validator reads the catalog as committed in the candidate, never the
 // working tree, so a later catalog edit cannot reinterpret old evidence.
 export function catalogAt(commit, root = ROOT) {
-  return JSON.parse(execFileSync('git', ['-C', root, 'show', `${commit}:${CATALOG_PATH}`], { encoding: 'utf8' }));
+  return JSON.parse(gitIn(root, 'show', `${commit}:${CATALOG_PATH}`).toString());
 }
 
 function main() {

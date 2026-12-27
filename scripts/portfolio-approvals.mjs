@@ -12,12 +12,17 @@
 // (SHA-256 5aa1d0b2...1528), retained by the operator on 2026-12-23 after
 // requalification (five metadata-stripped PNG fallbacks decode pixel-identical)
 // and bound to the private inventory commitments. No availability record is approved.
+//
+// 2026-12-27 (PR #65 re-review, finding 4): the digests were recomputed because
+// they now also bind product copy, status wording and template text. The media,
+// platform records, claims and inventory commitments they cover are unchanged.
+// The newly bound wording is subject to the pending independent re-review.
 const SHOWCASE_RENEWAL = Object.freeze(['media-content', 'associated-claims', 'build-provenance', 'privacy-classification', 'distribution-eligibility']);
 export const approvals = Object.freeze({
-  'timerline/showcase': Object.freeze({ sha256: '9c4c0ff8ddc3fa5d1afec56f11b896ec889af03d3c80900f5714d1b41f548453', conditions: SHOWCASE_RENEWAL }),
-  'myram/showcase': Object.freeze({ sha256: '8a3f367399e6f97fc258497bb2a3b41e5737b6ef5589e737b37f0238f306baf4', conditions: SHOWCASE_RENEWAL }),
-  'lifeline/showcase': Object.freeze({ sha256: '2db44f4ca111c204ed9e11e1da751991e52de3075bfc4ba06cdbace024a08e13', conditions: SHOWCASE_RENEWAL }),
-  'runline/showcase': Object.freeze({ sha256: '9b6976a8fd4593df72eb517deae9d4d1e07bf511ccdff7c2d86f9cf727b9b978', conditions: SHOWCASE_RENEWAL }),
-  'farmline/showcase': Object.freeze({ sha256: 'a023a593c6200e97954616d3bc10736da9364dcec5ce053a0301f31cbe584094', conditions: SHOWCASE_RENEWAL }),
-  'homepage-dashboard/showcase': Object.freeze({ sha256: '57c8bba0e25a37b36fb32f366d0b5ba2e2a83f01647ad054dd3a537b9a4ef97c', conditions: SHOWCASE_RENEWAL })
+  'timerline/showcase': Object.freeze({ sha256: 'a9b676bb750f43bee0f4d0147a0c8a630ea97455671e962fc871954a67a4b6df', conditions: SHOWCASE_RENEWAL }),
+  'myram/showcase': Object.freeze({ sha256: '13969442b86627ac61b821a473caee698f388e3abee9cef0b63e37f82a18a87c', conditions: SHOWCASE_RENEWAL }),
+  'lifeline/showcase': Object.freeze({ sha256: '07fdb7743943d2ebfd7f96acce16a7bebd1b3d92ee6a2bcf2680574c45cd0eed', conditions: SHOWCASE_RENEWAL }),
+  'runline/showcase': Object.freeze({ sha256: '6ac961e6b5d11f011b58fe9922ec115092132da2cf55617a6f35821d0e746bc1', conditions: SHOWCASE_RENEWAL }),
+  'farmline/showcase': Object.freeze({ sha256: '04a80d313c194d19cf561e66898162071bd10f66eb63eae0eebe7a0c966f35b1', conditions: SHOWCASE_RENEWAL }),
+  'homepage-dashboard/showcase': Object.freeze({ sha256: 'fe0ea303a1972900c0792a02225659119852e478f5bab653e00ae866e387c996', conditions: SHOWCASE_RENEWAL })
 });

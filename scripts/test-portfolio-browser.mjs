@@ -15,7 +15,8 @@ import { resolve, join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { render } from './portfolio.mjs';
-import { CATALOG_PATH, EvidenceRun, candidateIdentity, catalogScenarios, checkRunDir, formatAxTree } from './portfolio-evidence.mjs';
+import { CATALOG_PATH, EvidenceRun, candidateIdentity, catalogScenarios, checkRunDir, formatAxTree, pageFile } from './portfolio-evidence.mjs';
+import { checkAccessibility, checkAccessibleActions, expectedAccessibility } from './portfolio-accessibility.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SOURCE = 'scripts/test-portfolio-browser.mjs';
@@ -40,10 +41,9 @@ export const SCENARIOS = Object.freeze({
 function expectedAvailability() {
   const data = JSON.parse(readFileSync(join(root, 'scripts/portfolio-content.json'), 'utf8'));
   const pages = render(data, readFileSync(join(root, 'lifeline.html'), 'utf8'), { root });
-  const file = r => r === '/' ? 'index.html' : r === '/lifeline.html' ? 'lifeline.html' : r.slice(1) + 'index.html';
   const out = {};
   for (const r of ROUTES) {
-    const html = pages[file(r)];
+    const html = pages[pageFile(r)];
     out[r] = {
       statuses: r === '/' ? [...html.matchAll(/<div>((?:iOS|macOS|Android) — [^<]+)<\/div>/g)].map(m => m[1]) : [...html.matchAll(/<h3>(iOS|macOS|Android)<\/h3><p class="small">([^<]+)</g)].map(m => `${m[1]}: ${m[2]}`),
       actions: [...html.matchAll(/<a [^>]*>((?:Request |Download |View on |Watch )[^<]*)<\/a>/g)].map(m => m[1])
@@ -67,6 +67,7 @@ async function main() {
   assert.ok(chrome, 'Installed Google Chrome not found; set PORTFOLIO_CHROME to its existing executable.');
   for (const p of ['support.html', 'privacy.html', 'terms.html', 'dashboard/index.html', 'myhealth.html', 'lifeline/oauth/callback/index.html', 'lifeline/sandbox/oauth/callback/index.html', 'icon.png', 'timerline/play-review/index.html']) assert.ok(statSync(join(root, p)).isFile(), `Missing preserved path ${p}`);
   const expected = expectedAvailability();
+  const accessible = Object.fromEntries(ROUTES.map(r => [r, expectedAccessibility(readFileSync(join(root, pageFile(r)), 'utf8'))]));
   const data = JSON.parse(readFileSync(join(root, 'scripts/portfolio-content.json'), 'utf8'));
   const mediaFiles = data.products.flatMap(p => p.showcase ? p.showcase.assets.flatMap(a => a.files.map(f => '/' + f.path)) : []);
   const videoCount = Object.fromEntries(ROUTES.map(r => [r, 0]));
@@ -108,10 +109,13 @@ async function main() {
     async function until(expr, label, tries = 100) { for (let i = 0; i < tries; i++) { try { if (await evalJS(expr)) return; } catch {} await sleep(50); } throw new Error('Timed out: ' + label); }
     async function navigate(route) { const url = base + route; const result = await call('Page.navigate', { url }); if (result.errorText) throw new Error(result.errorText); await until(`location.href===${JSON.stringify(url)} && document.readyState==='complete'`, route); }
     async function key(name, code) { const params = { key: name, code: name, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code }; await call('Input.dispatchKeyEvent', { type: 'keyDown', ...params }); await call('Input.dispatchKeyEvent', { type: 'keyUp', ...params }); }
-    async function capture(scenario, checkpoint) {
+    async function capture(scenario, checkpoint, state) {
       const png = Buffer.from((await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })).data, 'base64');
       const { nodes } = await call('Accessibility.getFullAXTree');
-      return run.checkpoint(scenario, checkpoint, png, formatAxTree(nodes));
+      const text = formatAxTree(nodes), where = `${scenario.id}/${checkpoint.id}`;
+      checkAccessibility(text, accessible[checkpoint.route], where);
+      checkAccessibleActions(nodes, where, state);
+      return run.checkpoint(scenario, checkpoint, png, text);
     }
     async function viewport(v) {
       await call('Emulation.setDeviceMetricsOverride', { width: v.width, height: v.height, deviceScaleFactor: v.mobile ? 3 : 1, mobile: v.mobile, screenWidth: v.width, screenHeight: v.height });
@@ -150,7 +154,7 @@ async function main() {
             record.checkpoints.push(await capture(scenario, checkpointFor(scenario, route)));
           }
           await navigate('/'); await evalJS('[...document.links].find(a=>a.textContent.trim()==="Explore MyRAM").click()'); await until(`location.href===${JSON.stringify(base + '/myram/')} && document.readyState==='complete'`, 'MyRAM navigation');
-          assert.ok(await evalJS('document.body.innerText.includes("Release planned; synchronization not ready")'));
+          assert.deepEqual(await evalJS('[...document.querySelectorAll("section.platform")].map(s=>s.querySelector("h3").textContent+": "+s.querySelector("p.small").textContent)'), expected['/myram/'].statuses, 'MyRAM availability after navigation');
           note(`PASS ${scenario.id}: 7 generated pages, navigation, no overflow and keyboard skip link at ${width}px${scenario.viewport.mobile ? ' with mobile emulation' : ''}`);
         },
         async keyboard() {
@@ -193,7 +197,7 @@ async function main() {
               played++;
             }
             assert.ok(await evalJS('(async()=>{const ps=[...document.querySelectorAll("video")].map(v=>{const i=new Image();i.src=v.poster;return i.decode().then(()=>i.naturalWidth>0,()=>false)});return (await Promise.all(ps)).every(Boolean)})()'), `Poster decode ${c.route}`);
-            record.checkpoints.push(await capture(scenario, c));
+            record.checkpoints.push(await capture(scenario, c, { played: true }));
           }
           assert.equal(played, Object.values(videoCount).reduce((a, b) => a + b, 0));
           note(`PASS ${scenario.id}: ${played} videos played with loaded English captions and transcripts`);

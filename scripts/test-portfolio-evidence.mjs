@@ -6,12 +6,14 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { AX_HEADER, EvidenceRun, checkRunDir, formatAxTree, newRunId, validateEvidence } from './portfolio-evidence.mjs';
+import { AX_HEADER, EvidenceRun, checkRunDir, formatAxTree, newRunId, pageFile, validateEvidence } from './portfolio-evidence.mjs';
+import { checkAccessibility, checkAccessibleActions, expectedAccessibility } from './portfolio-accessibility.mjs';
+import { withoutGitVars } from './git-env.mjs';
 import { SCENARIOS, SOURCE } from './test-portfolio-browser.mjs';
 
 const catalog = JSON.parse(readFileSync(new URL('../verification/ui-catalog.json', import.meta.url), 'utf8'));
 const sha = b => createHash('sha256').update(b).digest('hex');
-const git = (...args) => execFileSync('git', ['-C', fileURLToPath(new URL('..', import.meta.url)), ...args]);
+const git = (...args) => execFileSync('git', ['-C', fileURLToPath(new URL('..', import.meta.url)), ...args], { env: withoutGitVars(), maxBuffer: 64 * 1024 * 1024 });
 const candidate = { commit: git('rev-parse', 'HEAD').toString().trim(), tree: git('rev-parse', 'HEAD^{tree}').toString().trim() };
 const sourceHash = sha(git('show', candidate.commit + ':' + SOURCE));
 const other = 'c'.repeat(40);
@@ -19,13 +21,24 @@ const tmp = mkdtempSync(join(tmpdir(), 'portfolio-evidence-tests-'));
 const work = join(tmp, 'Evidence', catalog.evidence.project, 'NORD-4');
 mkdirSync(work, { recursive: true });
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRxoAAAAASUVORK5CYII=', 'base64');
-const ax = formatAxTree([{ nodeId: '1', role: { value: 'RootWebArea' }, name: { value: 'Fixture' }, childIds: ['2'] }, { nodeId: '2', parentId: '1', role: { value: 'main' }, childIds: ['3'] }, { nodeId: '3', parentId: '2', role: { value: 'heading' }, name: { value: 'Synthetic' } }]);
+// DevTools-shaped nodes exposing exactly what a page requires.
+function axNodes(expected) {
+  const nodes = [];
+  const add = (parent, role, name = '') => { const id = String(nodes.length + 1); nodes.push({ nodeId: id, parentId: parent ?? undefined, role: { value: role }, name: { value: name }, childIds: [], properties: ['link', 'button', 'slider', 'DisclosureTriangle'].includes(role) ? [{ name: 'focusable', value: { value: true } }] : [] }); if (parent) nodes[parent - 1].childIds.push(id); return id; };
+  const top = add(null, 'RootWebArea', expected.title);
+  for (const l of expected.landmarks) add(top, l.role, l.name);
+  for (const [role, names] of [['region', expected.regions], ['heading', expected.headings], ['link', expected.links], ['image', expected.images], ['DisclosureTriangle', expected.disclosures]]) for (const name of names) add(top, role, name);
+  for (const name of expected.videos) { const v = add(top, 'Video', name); for (const [role, label] of [['button', 'play'], ['button', 'mute'], ['button', 'enter full screen'], ['slider', 'video time scrubber']]) add(v, role, label); }
+  return nodes;
+}
+const expectedAt = Object.fromEntries([...new Set(catalog.scenarios.flatMap(s => s.checkpoints.map(c => c.route)))].map(r => [r, expectedAccessibility(git('show', `${candidate.commit}:${pageFile(r)}`).toString())]));
+const axAt = Object.fromEntries(Object.entries(expectedAt).map(([r, e]) => [r, formatAxTree(axNodes(e))]));
 let n = 0;
 function makeRun(scenarioFilter = () => true) {
   const dir = join(work, newRunId(new Date(Date.UTC(2026, 11, 24, 0, 0, n++))));
   const run = new EvidenceRun(dir, catalog, { candidate, verifier: { commit: candidate.commit, source_sha256: sourceHash, catalog_sha256: sha(Buffer.from(JSON.stringify(catalog))) }, command: ['node', SOURCE, dir], browser: { product: 'Chrome/fixture' } });
   for (const s of catalog.scenarios.filter(s => s.source === SOURCE).filter(scenarioFilter)) {
-    run.scenarios.push({ id: s.id, result: 'PASS', checkpoints: s.checkpoints.map(c => run.checkpoint(s, c, png, ax)) });
+    run.scenarios.push({ id: s.id, result: 'PASS', checkpoints: s.checkpoints.map(c => run.checkpoint(s, c, png, axAt[c.route])) });
   }
   run.seal('PASS', 'fixture log\n');
   return dir;
@@ -33,6 +46,8 @@ function makeRun(scenarioFilter = () => true) {
 const manifestPath = dir => join(dir, 'manifests/run.json');
 const editManifest = (dir, fn) => { const m = JSON.parse(readFileSync(manifestPath(dir), 'utf8')); fn(m); writeFileSync(manifestPath(dir), JSON.stringify(m)); };
 const check = (dir, opts = {}) => validateEvidence(dir, { candidate: candidate.commit, catalog, ...opts });
+// Rewrites one sealed accessibility tree and its hashes, so only content is wrong.
+const editTree = (d, route, fn) => { const m = JSON.parse(readFileSync(manifestPath(d))); const path = m.scenarios.flatMap(s => s.checkpoints).find(c => c.route === route).artifacts.accessibility, a = m.artifacts.find(a => a.path === path); const before = readFileSync(join(d, path), 'utf8'), after = fn(before); assert.notEqual(after, before); const b = Buffer.from(after); writeFileSync(join(d, path), b); Object.assign(a, { sha256: sha(b), logical_content_sha256: sha(b), size_bytes: b.length }); writeFileSync(manifestPath(d), JSON.stringify(m)); };
 let tests = 0; function test(name, fn) { fn(); tests++; console.log('PASS: ' + name); }
 try {
   test('runner scenarios equal catalog registration', () => assert.deepEqual(Object.keys(SCENARIOS).sort(), catalog.scenarios.filter(s => s.source === SOURCE).map(s => s.id).sort()));
@@ -44,7 +59,7 @@ try {
     assert.throws(() => makeRunInto(valid), /already exists/);
   });
   function makeRunInto(dir) { return new EvidenceRun(dir, catalog, { candidate, verifier: {}, command: [], browser: {} }); }
-  test('artifacts are never overwritten within a run', () => { const dir = join(work, newRunId(new Date(Date.UTC(2026, 11, 25)))); const run = makeRunInto(dir); const s = catalog.scenarios[0]; run.checkpoint(s, s.checkpoints[0], png, ax); assert.throws(() => run.checkpoint(s, s.checkpoints[0], png, ax), /already written/); rmSync(dir, { recursive: true }); });
+  test('artifacts are never overwritten within a run', () => { const dir = join(work, newRunId(new Date(Date.UTC(2026, 11, 25)))); const run = makeRunInto(dir); const s = catalog.scenarios[0]; run.checkpoint(s, s.checkpoints[0], png, axAt['/']); assert.throws(() => run.checkpoint(s, s.checkpoints[0], png, axAt['/']), /already written/); rmSync(dir, { recursive: true }); });
   const cases = [
     ['missing manifest', d => unlinkSync(manifestPath(d)), /Missing or malformed evidence manifest/],
     ['malformed manifest', d => writeFileSync(manifestPath(d), '{"schema":'), /Missing or malformed/],
@@ -71,6 +86,21 @@ try {
     ['modified artifact', d => appendFileSync(join(d, JSON.parse(readFileSync(manifestPath(d))).artifacts[0].path), 'x'), /hash mismatch/],
     ['empty accessibility file', d => { const m = JSON.parse(readFileSync(manifestPath(d))); const a = m.artifacts.find(a => a.evidence_kind === 'accessibility'); writeFileSync(join(d, a.path), ''); Object.assign(a, { sha256: sha(Buffer.alloc(0)), logical_content_sha256: sha(Buffer.alloc(0)), size_bytes: 0 }); writeFileSync(manifestPath(d), JSON.stringify(m)); }, /Empty evidence artifact/],
     ['accessibility text without a tree', d => { const m = JSON.parse(readFileSync(manifestPath(d))); const a = m.artifacts.find(a => a.evidence_kind === 'accessibility'); const b = Buffer.from('PASS\n'); writeFileSync(join(d, a.path), b); Object.assign(a, { sha256: sha(b), logical_content_sha256: sha(b), size_bytes: b.length }); writeFileSync(manifestPath(d), JSON.stringify(m)); }, /Invalid accessibility evidence/],
+    ['accessibility tree without the navigation landmark', d => editTree(d, '/', t => t.replace(/^ *navigation .*\n/m, '')), /navigation landmark mismatch/],
+    ['accessibility tree with a renamed navigation landmark', d => editTree(d, '/', t => t.replace('navigation "Main navigation"', 'navigation')), /navigation landmark mismatch/],
+    ['accessibility tree without the main landmark', d => editTree(d, '/myram/', t => t.replace(/^ *main\n/m, '')), /main landmark mismatch/],
+    ['accessibility tree of another page', d => editTree(d, '/myram/', () => axAt['/timerline/']), /page title mismatch/],
+    ['accessibility tree with a missing link', d => editTree(d, '/', t => t.replace(/^ *link "Explore MyRAM"\n/m, '')), /link mismatch/],
+    ['accessibility tree with an unnamed link', d => editTree(d, '/', t => t.replace('link "Explore MyRAM"', 'link')), /link mismatch/],
+    ['accessibility tree with an unexpected link', d => editTree(d, '/', t => t + '  link "Download"\n'), /link mismatch/],
+    ['accessibility tree with a missing heading', d => editTree(d, '/', t => t.replace(/^ *heading "Engineering approach"\n/m, '')), /heading mismatch/],
+    ['accessibility tree with missing image alternative text', d => editTree(d, '/timerline/', t => t.replace(/^( *image) ".*"$/m, '$1')), /image mismatch/],
+    ['accessibility tree with an unnamed video', d => editTree(d, '/timerline/', t => t.replace(/^( *Video) ".*"$/m, '$1')), /video mismatch/],
+    ...['button "play"', 'button "mute"', 'button "enter full screen"', 'slider "video time scrubber"'].map(control => [`video without its ${control} control`, d => editTree(d, '/timerline/', t => t.replace(`${control}\n`, 'generic\n')), /has no .* (?:button|slider)/]),
+    ['video controls outside their video', d => editTree(d, '/timerline/', t => t.replace(/^ +(button|slider) /gm, '  $1 ')), /has no play button/],
+    ['accessibility tree without a transcript disclosure', d => editTree(d, '/timerline/', t => t.replace(/^ *DisclosureTriangle .*\n/m, '')), /disclosure mismatch/],
+    ['unnamed control', d => editTree(d, '/', t => t + '  button\n'), /Unnamed button/],
+    ['malformed accessibility line', d => editTree(d, '/', t => t + '!!\n'), /Malformed accessibility line/],
     ['screenshot that is not a PNG', d => { const m = JSON.parse(readFileSync(manifestPath(d))); const a = m.artifacts.find(a => a.evidence_kind === 'screenshot'); const b = Buffer.from('not a png'); writeFileSync(join(d, a.path), b); Object.assign(a, { sha256: sha(b), logical_content_sha256: sha(b), size_bytes: b.length }); writeFileSync(manifestPath(d), JSON.stringify(m)); }, /Invalid screenshot/],
     ['unreferenced extra file', d => writeFileSync(join(d, 'raw/extra.png'), png), /Unreferenced file/],
     ['evidence mixed from another run', d => { const src = JSON.parse(readFileSync(manifestPath(valid))).artifacts[0].path; cpSync(join(valid, src), join(d, 'raw/mixed.png')); }, /Unreferenced file/],
@@ -79,6 +109,25 @@ try {
     ['purged or supporting artifact', d => editManifest(d, m => { m.artifacts[0].disposition = 'purged'; }), /retention record/]
   ];
   for (const [name, mutate, reason] of cases) test(`rejects ${name}`, () => { const dir = makeRun(); mutate(dir); assert.throws(() => check(dir), reason); });
+  test('controls that are disabled or cannot take focus are rejected', () => {
+    const nodes = () => axNodes(expectedAt['/timerline/']); checkAccessibleActions(nodes(), 'fixture', { played: true });
+    const broken = (role, name, properties) => { const bad = nodes(); bad.find(n => n.role.value === role && (!name || n.name.value === name)).properties = properties; return bad; };
+    const focusable = { name: 'focusable', value: { value: true } }, disabled = { name: 'disabled', value: { value: true } };
+    for (const properties of [[], [disabled], [focusable, disabled]]) {
+      for (const [role, name] of [['link'], ['button', 'play'], ['DisclosureTriangle']]) for (const played of [false, true]) assert.throws(() => checkAccessibleActions(broken(role, name, properties), 'fixture', { played }), /is not operable/, role);
+      // Seeking and full screen are required only once the video has played; mute never is (no audio).
+      for (const [role, name] of [['slider', 'video time scrubber'], ['button', 'enter full screen']]) { checkAccessibleActions(broken(role, name, properties), 'fixture'); assert.throws(() => checkAccessibleActions(broken(role, name, properties), 'fixture', { played: true }), /is not operable/, name); }
+      checkAccessibleActions(broken('button', 'mute', properties), 'fixture', { played: true });
+    }
+    assert.throws(() => checkAccessibleActions([], 'fixture'), /No accessible actions/);
+  });
+  test('pages with unnamed images, links or videos cannot define an expectation', () => {
+    const html = git('show', `${candidate.commit}:timerline/index.html`).toString(); checkAccessibility(axAt['/timerline/'], expectedAccessibility(html), 'fixture');
+    for (const [from, to] of [[/(<video [^>]*?) aria-label="[^"]*"/, '$1'], [/(<img [^>]*?) alt="[^"]+"/, '$1'], [/(<a class="details"|<a href="\/#projects")>[^<]*</, '$1><']]) { assert.match(html, from); assert.throws(() => expectedAccessibility(html.replace(from, to)), /unnamed/); }
+  });
+  test('inherited Git variables cannot substitute another candidate identity', () => {
+    const saved = { ...process.env }; try { Object.assign(process.env, { GIT_DIR: join(tmp, 'nowhere.git'), GIT_WORK_TREE: tmp, GIT_OBJECT_DIRECTORY: join(tmp, 'objects') }); check(valid); } finally { for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_OBJECT_DIRECTORY']) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
+  });
   test('requires an expected candidate', () => { assert.throws(() => validateEvidence(valid, { catalog }), /Expected candidate/); assert.throws(() => check(valid, { candidate: other }), /does not match expected/); });
   test('evidence missing a scenario registered later is rejected', () => { const partial = makeRun(s => s.id !== 'portfolio.media'); assert.throws(() => check(partial), /Registered scenario missing from evidence: portfolio.media/); });
   console.log(`PASS: ${tests} evidence contract test groups`);

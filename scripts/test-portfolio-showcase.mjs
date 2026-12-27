@@ -1,10 +1,11 @@
 // Real-content contract: the committed manifest, approvals, 87 media files and
 // generated pages agree exactly, and tampering with any of them is rejected.
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import { render, validate } from './portfolio.mjs';
 const root=resolve(import.meta.dirname,'..');
 const data=JSON.parse(readFileSync(join(root,'scripts/portfolio-content.json'),'utf8'));
@@ -22,13 +23,38 @@ assert.equal(data.products.flatMap(p=>p.showcase.assets).filter(a=>a.type==='ima
 assert.equal(Object.values(pages).map(s=>[...s.matchAll(/<video controls playsinline/g)].length).reduce((x,y)=>x+y,0),7);
 assert.equal(Object.values(pages).map(s=>[...s.matchAll(/<figure class="showcase-shot/g)].length).reduce((x,y)=>x+y,0),20);
 const statuses=html=>[...html.matchAll(/<h3>(iOS|macOS|Android)<\/h3><p class="small">([^<]+)</g)].map(m=>m[1]+': '+m[2]).join(' | ');
-assert.equal(statuses(pages['timerline/index.html']),'macOS: Release availability not confirmed | iOS: Release availability not confirmed | Android: Release availability not confirmed');
-assert.equal(statuses(pages['myram/index.html']),'iOS: Release and testing availability not confirmed | macOS: Release and testing availability not confirmed | Android: Release planned; synchronization not ready');
-for(const p of ['lifeline.html','runline/index.html','farmline/index.html'])assert.equal(statuses(pages[p]),'iOS: Not available | macOS: Not available | Android: Demonstration only',p);
-assert.equal(statuses(pages['homepage-dashboard/index.html']),'macOS: Demonstration only');
+const SHOWN='Demonstration shown; availability not confirmed',NONE='Availability not confirmed';
+assert.equal(statuses(pages['timerline/index.html']),`macOS: ${SHOWN} | iOS: ${SHOWN} | Android: ${SHOWN}`);
+assert.equal(statuses(pages['myram/index.html']),`iOS: ${SHOWN} | macOS: ${SHOWN} | Android: ${NONE}`);
+for(const p of ['lifeline.html','runline/index.html','farmline/index.html'])assert.equal(statuses(pages[p]),`iOS: ${NONE} | macOS: ${NONE} | Android: ${SHOWN}`,p);
+assert.equal(statuses(pages['homepage-dashboard/index.html']),`macOS: ${SHOWN}`);
 for(const [p,html] of Object.entries(pages)){
   for(const match of html.matchAll(/(?:src|poster|href)="\/(assets\/portfolio-media\/[^"]+)"/g))assert.ok(readFileSync(join(root,match[1])).length,p);
   for(const match of html.matchAll(/srcset="([^"]+)"/g))for(const entry of match[1].split(', '))assert.ok(readFileSync(join(root,entry.split(' ')[0])).length,p);
+}
+// Rewording a status, product copy or any template breaks the committed
+// approvals: each edit below runs the edited generator against them.
+{
+  const dir=mkdtempSync(join(tmpdir(),'portfolio-wording-'));
+  try{
+    symlinkSync(join(root,'assets'),join(dir,'assets'));mkdirSync(join(dir,'scripts'));
+    for(const f of ['portfolio-showcase.mjs','portfolio-approvals.mjs','portfolio-media-policy.mjs'])cpSync(join(root,'scripts',f),join(dir,'scripts',f));
+    const source=readFileSync(join(root,'scripts/portfolio.mjs'),'utf8');
+    const attempt=async(n,text)=>{const f=join(dir,'scripts',`portfolio-${n}.mjs`);writeFileSync(f,text);const m=await import(pathToFileURL(f));return m.render(data,original,{root});};
+    assert.deepEqual(await attempt('unedited',source),pages,'The unedited copy must render identically');
+    const edits=[
+      ['status with a demonstration','Demonstration shown; availability not confirmed','Available now'],
+      ['status without a demonstration',"none:'Availability not confirmed'","none:'Release planned'"],
+      ['product introduction','See the separate platform availability below.\'},\n  myram','Timerline is available on the App Store.\'},\n  myram'],
+      ['product description','Event operations and result workflows.','Runline is released on Android.'],
+      ['product headline','Agricultural reference workflows.\',intro','Now on Google Play.\',intro'],
+      ['home page text','A portfolio of native and cross-platform applications','Released native and cross-platform applications'],
+      ['page template','aria-labelledby="availability"><h2 id="availability">Availability</h2>','aria-labelledby="availability"><h2 id="availability">Availability</h2><p>Released on every platform.</p>'],
+      ['product-specific branch','const copy=group?COPY[id]:null,name=NAMES[id];',"const copy=group?COPY[id]:null,name=NAMES[id]+(id==='myram'?' (beta open)':'');"],
+      ['access link',"<h3>${LABEL[r.id]}</h3>",'<h3><a href="https://testflight.apple.com/join/x">${LABEL[r.id]}</a></h3>']
+    ];
+    for(const [i,[name,from,to]] of edits.entries()){assert.equal(source.split(from).length,2,`${name}: edit must apply exactly once`);await assert.rejects(()=>attempt(i,source.replace(from,()=>to)),/Approval does not bind exact content: .*\/showcase/,name);}
+  }finally{rmSync(dir,{recursive:true,force:true});}
 }
 const tmp=mkdtempSync(join(tmpdir(),'portfolio-showcase-contract-'));
 const sha=b=>createHash('sha256').update(b).digest('hex');

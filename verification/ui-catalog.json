@@ -1,6 +1,6 @@
 {
   "schema": "northsignalstudio.ui-verification-catalog.v1",
-  "description": "Canonical registry of repository-owned UI verification scenarios. Run results belong in <workspace>/Evidence, never here.",
+  "description": "Canonical registry of repository-owned UI verification scenarios. Run results belong in <workspace>/Evidence, never here. Every checkpoint's accessibility tree is compared with the page's required title, landmarks, headings, links, image text, video controls and transcripts, and its controls must be operable.",
   "evidence": {
     "project": "NorthSignalStudio",
     "manifest": "manifests/run.json",
