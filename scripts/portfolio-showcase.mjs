@@ -1,6 +1,6 @@
 // Showcase media schema, integrity and rendering. A product's showcase lives in
 // scripts/portfolio-content.json and can render only when portfolio.mjs finds an
-// exact, unexpired `<product>/showcase` approval in portfolio-approvals.mjs.
+// exact, condition-bound `<product>/showcase` approval in portfolio-approvals.mjs.
 import { createHash } from 'node:crypto';
 import { readFileSync, lstatSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';

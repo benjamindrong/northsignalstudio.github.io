@@ -4,12 +4,16 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFile
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { AX_HEADER, EvidenceRun, checkRunDir, formatAxTree, newRunId, validateEvidence } from './portfolio-evidence.mjs';
 import { SCENARIOS, SOURCE } from './test-portfolio-browser.mjs';
 
 const catalog = JSON.parse(readFileSync(new URL('../verification/ui-catalog.json', import.meta.url), 'utf8'));
 const sha = b => createHash('sha256').update(b).digest('hex');
-const candidate = { commit: 'a'.repeat(40), tree: 'b'.repeat(40) };
+const git = (...args) => execFileSync('git', ['-C', fileURLToPath(new URL('..', import.meta.url)), ...args]);
+const candidate = { commit: git('rev-parse', 'HEAD').toString().trim(), tree: git('rev-parse', 'HEAD^{tree}').toString().trim() };
+const sourceHash = sha(git('show', candidate.commit + ':' + SOURCE));
 const other = 'c'.repeat(40);
 const tmp = mkdtempSync(join(tmpdir(), 'portfolio-evidence-tests-'));
 const work = join(tmp, 'Evidence', catalog.evidence.project, 'NORD-4');
@@ -19,7 +23,7 @@ const ax = formatAxTree([{ nodeId: '1', role: { value: 'RootWebArea' }, name: { 
 let n = 0;
 function makeRun(scenarioFilter = () => true) {
   const dir = join(work, newRunId(new Date(Date.UTC(2026, 11, 24, 0, 0, n++))));
-  const run = new EvidenceRun(dir, catalog, { candidate, verifier: { commit: candidate.commit, source_sha256: 'd'.repeat(64), catalog_sha256: sha(Buffer.from(JSON.stringify(catalog))) }, command: ['node', SOURCE, dir], browser: { product: 'Chrome/fixture' } });
+  const run = new EvidenceRun(dir, catalog, { candidate, verifier: { commit: candidate.commit, source_sha256: sourceHash, catalog_sha256: sha(Buffer.from(JSON.stringify(catalog))) }, command: ['node', SOURCE, dir], browser: { product: 'Chrome/fixture' } });
   for (const s of catalog.scenarios.filter(s => s.source === SOURCE).filter(scenarioFilter)) {
     run.scenarios.push({ id: s.id, result: 'PASS', checkpoints: s.checkpoints.map(c => run.checkpoint(s, c, png, ax)) });
   }
@@ -51,6 +55,8 @@ try {
     ['work unit differs from directory', d => editManifest(d, m => { m.work_unit = 'NORD-5'; }), /Run identity/],
     ['mismatched candidate', d => editManifest(d, m => { m.candidate.commit = other; }), /does not match expected/],
     ['verifier from another commit', d => editManifest(d, m => { m.verifier.commit = other; }), /Verifier was not run from the candidate/],
+    ['forged candidate tree', d => editManifest(d, m => { m.candidate.tree = '0'.repeat(40); }), /candidate tree mismatch/],
+    ['forged verifier source', d => editManifest(d, m => { m.verifier.source_sha256 = '0'.repeat(64); }), /verifier source hash mismatch/],
     ['catalog binding mismatch', d => editManifest(d, m => { m.catalog_sha256 = 'e'.repeat(64); }), /registered catalog/],
     ['failed run', d => editManifest(d, m => { m.result = 'FAIL'; }), /result is "FAIL"/],
     ['failed scenario', d => editManifest(d, m => { m.scenarios[0].result = 'FAIL'; }), /Scenario .* result/],

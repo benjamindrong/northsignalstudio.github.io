@@ -115,6 +115,9 @@ export function validateEvidence(runDir, { candidate, catalog, source = 'scripts
   if (!/^[0-9a-f]{40}$/.test(m.candidate.tree)) fail('Invalid candidate tree');
   keys(m.verifier, ['commit', 'source_sha256', 'catalog_sha256'], 'verifier');
   if (m.verifier.commit !== candidate) fail('Verifier was not run from the candidate commit');
+  const git = (...args) => execFileSync('git', ['-C', ROOT, ...args]);
+  if (m.candidate.tree !== git('rev-parse', candidate + '^{tree}').toString().trim()) fail('Evidence candidate tree mismatch');
+  if (m.verifier.source_sha256 !== sha(git('show', candidate + ':' + source))) fail('Evidence verifier source hash mismatch');
   const catalogSha = sha(Buffer.from(JSON.stringify(catalog)));
   if (m.catalog_sha256 !== catalogSha || m.verifier.catalog_sha256 !== catalogSha) fail('Evidence is not bound to the registered catalog');
   if (!Array.isArray(m.command) || !m.command.length || !isObject(m.browser) || typeof m.browser.product !== 'string' || !m.browser.product) fail('Missing command or browser identity');

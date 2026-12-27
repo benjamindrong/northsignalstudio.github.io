@@ -57,6 +57,13 @@ function mp4(b, where) {
       else if (n === 0) n = end - s;
       if (n < h || s + n > end) fail(`Malformed MP4: ${where}`);
       if (!MP4_BOXES.includes(path)) fail(`Prohibited MP4 metadata ${JSON.stringify(path)}: ${where}`);
+      if (['mvhd', 'tkhd', 'mdhd'].includes(type)) {
+        const offset = s + h;
+        const version = b[offset];
+        const width = version === 0 ? 4 : version === 1 ? 8 : 0;
+        if (!width || n < h + 4 + 2 * width) fail(`Malformed MP4 timestamp fields: ${where}`);
+        if (b.subarray(offset + 4, offset + 4 + 2 * width).some(byte => byte !== 0)) fail(`Prohibited MP4 timestamp in ${path}: ${where}`);
+      }
       if (path === 'moov/udta/meta/ilst' && n !== h) fail(`Prohibited MP4 metadata items: ${where}`);
       if (path === 'moov/trak/mdia/hdlr') {
         const handler = b.toString('latin1', s + h + 8, s + h + 12);

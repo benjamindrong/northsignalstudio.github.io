@@ -21,6 +21,7 @@ function synthetic() {
 }
 let tests = 0; function test(name, fn) { fn(); tests++; console.log('PASS: ' + name); }
 test('bound synthetic inventory accepted', () => { const { inventory, bound } = synthetic(); checkInventory(inventory, bound); });
+test('recommitted cross-platform inventory rejected', () => { const { inventory, bound } = synthetic(); const entry = inventory.products.timerline; entry.assets[0].platform = entry.assets[0].platform === 'Android' ? 'iOS' : 'Android'; bound.products.find(p => p.id === 'timerline').showcase.inventorySha256 = inventoryCommitment(entry); assert.throws(() => checkInventory(inventory, bound), /Inventory platform differs/); });
 const cases = [
   ['changed build provenance', i => { i.products.myram.assets[0].build_provenance.candidate_sha = 'c'.repeat(40); }, /commitment mismatch: myram/],
   ['changed privacy classification', i => { i.products.lifeline.assets[0].privacy = 'Real data'; }, /commitment mismatch: lifeline/],

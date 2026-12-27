@@ -43,6 +43,7 @@ export function checkInventory(inventory, data) {
       filled(a.build_provenance, `${a.id}.build_provenance`);
       filled(a.privacy, `${a.id}.privacy`);
       const pub = p.showcase.assets[i];
+      if (a.platform !== pub.platform) fail(`Inventory platform differs from public asset: ${a.id}`);
       if (a.type !== pub.type) fail(`Inventory type differs from public asset: ${a.id}`);
       const derived = JSON.stringify(a.approved_derivatives), published = JSON.stringify(pub.files.map(f => ({ path: f.path, sha256: f.sha256, size_bytes: f.size_bytes })));
       if (derived !== published) fail(`Approved derivatives differ from published files: ${a.id}`);
