@@ -72,11 +72,11 @@ const responsive = (a, cover = false) => {
 };
 export function showcaseImage(a) { return responsive(a); }
 export function showcaseCover(group) { return group ? '<div class="showcase-cover">' + responsive(group.assets.find(a => a.id === group.cover), true) + '</div>' : ''; }
-export function showcaseGallery(group, root, read = path => readFileSync(join(root, path), 'utf8')) {
+export function showcaseGallery(group, root) {
   if (!group) return '';
   const videos = group.assets.filter(a => a.type === 'video').map(a => {
     const v = file(a, 'mp4'), poster = file(a, 'webp'), captions = file(a, 'vtt'), transcript = file(a, 'txt');
-    return '<figure class="showcase-video' + (v.width > v.height ? ' wide' : '') + '" id="' + e(a.id) + '"><figcaption><h3>' + e(a.title) + '</h3><p>' + e(a.platform) + ' · demonstration</p></figcaption><video controls playsinline preload="none" width="' + v.width + '" height="' + v.height + '" poster="/' + e(poster.path) + '" aria-label="' + e(a.alt) + '"><source src="/' + e(v.path) + '" type="video/mp4"><track kind="captions" src="/' + e(captions.path) + '" srclang="en" label="English" default>Your browser does not support video.</video><details><summary>Video transcript</summary><p class="showcase-transcript">' + e(read(transcript.path)) + '</p></details></figure>';
+    return '<figure class="showcase-video' + (v.width > v.height ? ' wide' : '') + '" id="' + e(a.id) + '"><figcaption><h3>' + e(a.title) + '</h3><p>' + e(a.platform) + ' · demonstration</p></figcaption><video controls playsinline preload="none" width="' + v.width + '" height="' + v.height + '" poster="/' + e(poster.path) + '" aria-label="' + e(a.alt) + '"><source src="/' + e(v.path) + '" type="video/mp4"><track kind="captions" src="/' + e(captions.path) + '" srclang="en" label="English" default>Your browser does not support video.</video><details><summary>Video transcript</summary><p class="showcase-transcript">' + e(readFileSync(join(root, transcript.path), 'utf8')) + '</p></details></figure>';
   }).join('');
   const images = group.assets.filter(a => a.type === 'image').map(a => {
     const png = file(a, 'png'), largest = a.files.filter(f => f.path.endsWith('.webp')).sort((x, y) => y.width - x.width)[0];

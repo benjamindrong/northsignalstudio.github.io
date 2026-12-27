@@ -118,7 +118,7 @@ try {
   function hooked(body) {
     const { dir, inv } = repo(); assert.equal(run(dir, inv).status, 0);
     writeFileSync(join(dir, '.gitignore'), 'ignored/\n'); writeFileSync(join(dir, 'scripts/portfolio.mjs'), '// fixture\n');
-    writeFileSync(join(dir, 'scripts/verify-portfolio.mjs'), `import { mkdirSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process';\nconst dirty = () => { writeFileSync('scripts/portfolio.mjs', 'changed'); writeFileSync('untracked.txt', 'x'); mkdirSync('ignored/nested', { recursive: true }); writeFileSync('ignored/nested/f', 'x'); };\n${body}\n`);
+    writeFileSync(join(dir, 'scripts/verify-portfolio.mjs'), `import { mkdirSync, rmSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process';\nconst dirty = () => { writeFileSync('scripts/portfolio.mjs', 'changed'); writeFileSync('untracked.txt', 'x'); mkdirSync('ignored/nested', { recursive: true }); writeFileSync('ignored/nested/f', 'x'); };\n${body}\n`);
     git(dir, 'add', '-A'); git(dir, '-c', 'user.name=t', '-c', 'user.email=t@localhost', 'commit', '-qm', 'stub');
     const scratch = mkdtempSync(join(tmp, 'hook-tmp-')), operator = join(dir, '..', `operator-${n}`);
     // An operator's own dirty worktree of the same repository must never be touched.
@@ -151,5 +151,22 @@ try {
     assert.equal(r.status, 1); assert.match(r.stderr, /no longer the checkout this hook created; not removing it/);
     const [kept] = readdirSync(h.scratch); assert.ok(existsSync(join(realpathSync(h.scratch), kept, 'wt/ignored/nested/f'))); assert.equal(h.worktrees(), 3); h.operatorIntact();
   });
+  // Ownership is re-established before anything is cleaned: each of these leaves
+  // something at the hook's path that it did not create.
+  const kept = h => join(realpathSync(h.scratch), readdirSync(h.scratch)[0], 'wt');
+  const assertKept = (h, r) => { assert.equal(r.status, 1); assert.match(r.stderr, /no longer the checkout this hook created; not removing it/); assert.ok(existsSync(join(kept(h), 'untracked.txt')), 'someone else\'s files were cleaned'); h.operatorIntact(); };
+  await test('a worktree switched to a branch is kept', () => { const h = hooked("dirty(); execFileSync('git', ['switch', '-qc', 'work']);"); assertKept(h, push(h)); });
+  await test('another clone at the same commit in place of the worktree is kept', () => {
+    const h = hooked("const at = process.cwd(), common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim(), sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); process.chdir('/'); rmSync(at, { recursive: true }); execFileSync('git', ['clone', '-q', common, at]); process.chdir(at); execFileSync('git', ['checkout', '-q', '--detach', sha]); dirty();");
+    assertKept(h, push(h)); assert.equal(readFileSync(join(kept(h), 'scripts/portfolio.mjs'), 'utf8'), 'changed');
+  });
+  await test('a worktree that lost its Git link never leads cleanup to the repository around it', () => {
+    // TMPDIR inside the operator's own detached checkout: without wt/.git, Git finds that checkout instead.
+    const h = hooked("dirty(); rmSync('.git');"); git(h.dir, 'checkout', '-q', '--detach'); const inside = join(h.dir, 'ignored'); mkdirSync(inside); writeFileSync(join(inside, 'operator.txt'), 'operator work');
+    writeFileSync(join(h.dir, '.gitignore'), 'ignored/\n# operator edit\n'); h.env.TMPDIR = inside;
+    const r = push(h); assert.equal(r.status, 1); assert.match(r.stderr, /no longer the checkout this hook created; not removing it/);
+    assert.equal(readFileSync(join(h.dir, '.gitignore'), 'utf8'), 'ignored/\n# operator edit\n'); assert.equal(readFileSync(join(inside, 'operator.txt'), 'utf8'), 'operator work');
+  });
+  for (const [what, body] of [['worktree', "const at = process.cwd(); process.chdir('/'); rmSync(at, { recursive: true });"], ['temporary directory', "const at = process.cwd(); process.chdir('/'); rmSync(at + '/..', { recursive: true });"]]) await test(`verification that deleted its ${what} leaves no stale registration`, () => { const h = hooked(body), r = push(h); assert.equal(r.status, 0, r.stderr); assertClean(h); });
   console.log(`PASS: ${tests} git hook test groups`);
 } finally { rmSync(tmp, { recursive: true, force: true }); }

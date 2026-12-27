@@ -8,14 +8,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkAccessibility, expectedAccessibility } from './portfolio-accessibility.mjs';
+import { ACTIONS, checkAccessibility, expectedAccessibility } from './portfolio-accessibility.mjs';
 import { withoutGitVars } from './git-env.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CATALOG_PATH = 'verification/ui-catalog.json';
 export const MANIFEST_SCHEMA = 'northsignalstudio.ui-evidence.v1';
 const ARTIFACT_EXT = { screenshot: '.png', accessibility: '-ax.txt' };
-export const AX_HEADER = '# accessibility-tree v1';
+export const AX_HEADER = '# accessibility-tree v2';
 const fail = msg => { throw new Error(msg); };
 const sha = b => createHash('sha256').update(b).digest('hex');
 // Always reads the named repository and its real objects: inherited GIT_* variables
@@ -59,7 +59,8 @@ export function formatAxTree(nodes) {
   const visit = (n, depth) => {
     const role = n.role?.value ?? 'unknown', name = n.name?.value ?? '';
     const shown = !n.ignored && role !== 'InlineTextBox';
-    if (shown) lines.push(`${'  '.repeat(depth)}${role}${name ? ' ' + JSON.stringify(name) : ''}`);
+    const states = ACTIONS.includes(role) ? ['focusable', 'disabled'].filter(s => n.properties?.find(p => p.name === s)?.value?.value === true) : [];
+    if (shown) lines.push(`${'  '.repeat(depth)}${role}${name ? ' ' + JSON.stringify(name) : ''}${states.length ? ` [${states.join(' ')}]` : ''}`);
     for (const c of n.childIds ?? []) if (byId.has(c)) visit(byId.get(c), shown ? depth + 1 : depth);
   };
   for (const n of nodes.filter(n => !n.parentId || !byId.has(n.parentId))) visit(n, 0);
@@ -150,7 +151,7 @@ export function validateEvidence(runDir, { candidate, catalog, source = 'scripts
   for (const f of present) if (!artifacts.has(f)) fail(`Unreferenced file in evidence run: ${f}`);
   const registered = catalogScenarios(catalog, source);
   const seen = new Set(), pages = new Map();
-  const pageAt = route => { if (!pages.has(route)) pages.set(route, expectedAccessibility(git('show', `${candidate}:${pageFile(route)}`).toString())); return pages.get(route); };
+  const pageAt = route => { if (!pages.has(route)) pages.set(route, expectedAccessibility(git('show', `${candidate}:${pageFile(route)}`).toString(), pageFile(route))); return pages.get(route); };
   for (const s of m.scenarios) {
     keys(s, ['id', 'result', 'checkpoints'], 'scenario');
     const reg = registered.find(r => r.id === s.id);
@@ -167,7 +168,7 @@ export function validateEvidence(runDir, { candidate, catalog, source = 'scripts
         const a = artifacts.get(c.artifacts[kind]);
         if (!a || a.evidence_kind !== kind || c.artifacts[kind] !== `raw/${s.id}/${c.id}${ARTIFACT_EXT[kind]}` || !a.supports.includes(`${s.id}/${c.id}`)) fail(`Checkpoint ${s.id}/${c.id} is missing bound ${kind} evidence`);
       }
-      checkAccessibility(readFileSync(join(runDir, c.artifacts.accessibility), 'utf8'), pageAt(c.route), `${s.id}/${c.id}`);
+      checkAccessibility(readFileSync(join(runDir, c.artifacts.accessibility), 'utf8'), pageAt(c.route), s.id, c.id);
     }
   }
   for (const r of registered) if (!seen.has(r.id)) fail(`Registered scenario missing from evidence: ${r.id}`);

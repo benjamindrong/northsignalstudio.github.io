@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { AX_HEADER, EvidenceRun, checkRunDir, formatAxTree, newRunId, pageFile, validateEvidence } from './portfolio-evidence.mjs';
-import { checkAccessibility, checkAccessibleActions, expectedAccessibility } from './portfolio-accessibility.mjs';
+import { AX_HEADER, EvidenceRun, candidateIdentity, checkRunDir, formatAxTree, newRunId, pageFile, validateEvidence } from './portfolio-evidence.mjs';
+import { ACTIONS, checkAccessibility, expectedAccessibility } from './portfolio-accessibility.mjs';
 import { withoutGitVars } from './git-env.mjs';
 import { SCENARIOS, SOURCE } from './test-portfolio-browser.mjs';
 
@@ -24,14 +24,14 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 // DevTools-shaped nodes exposing exactly what a page requires.
 function axNodes(expected) {
   const nodes = [];
-  const add = (parent, role, name = '') => { const id = String(nodes.length + 1); nodes.push({ nodeId: id, parentId: parent ?? undefined, role: { value: role }, name: { value: name }, childIds: [], properties: ['link', 'button', 'slider', 'DisclosureTriangle'].includes(role) ? [{ name: 'focusable', value: { value: true } }] : [] }); if (parent) nodes[parent - 1].childIds.push(id); return id; };
+  const add = (parent, role, name = '') => { const id = String(nodes.length + 1); nodes.push({ nodeId: id, parentId: parent ?? undefined, role: { value: role }, name: { value: name }, childIds: [], properties: ACTIONS.includes(role) ? [{ name: 'focusable', value: { value: true } }] : [] }); if (parent) nodes[parent - 1].childIds.push(id); return id; };
   const top = add(null, 'RootWebArea', expected.title);
   for (const l of expected.landmarks) add(top, l.role, l.name);
   for (const [role, names] of [['region', expected.regions], ['heading', expected.headings], ['link', expected.links], ['image', expected.images], ['DisclosureTriangle', expected.disclosures]]) for (const name of names) add(top, role, name);
   for (const name of expected.videos) { const v = add(top, 'Video', name); for (const [role, label] of [['button', 'play'], ['button', 'mute'], ['button', 'enter full screen'], ['slider', 'video time scrubber']]) add(v, role, label); }
   return nodes;
 }
-const expectedAt = Object.fromEntries([...new Set(catalog.scenarios.flatMap(s => s.checkpoints.map(c => c.route)))].map(r => [r, expectedAccessibility(git('show', `${candidate.commit}:${pageFile(r)}`).toString())]));
+const expectedAt = Object.fromEntries([...new Set(catalog.scenarios.flatMap(s => s.checkpoints.map(c => c.route)))].map(r => [r, expectedAccessibility(git('show', `${candidate.commit}:${pageFile(r)}`).toString(), pageFile(r))]));
 const axAt = Object.fromEntries(Object.entries(expectedAt).map(([r, e]) => [r, formatAxTree(axNodes(e))]));
 let n = 0;
 function makeRun(scenarioFilter = () => true) {
@@ -47,7 +47,7 @@ const manifestPath = dir => join(dir, 'manifests/run.json');
 const editManifest = (dir, fn) => { const m = JSON.parse(readFileSync(manifestPath(dir), 'utf8')); fn(m); writeFileSync(manifestPath(dir), JSON.stringify(m)); };
 const check = (dir, opts = {}) => validateEvidence(dir, { candidate: candidate.commit, catalog, ...opts });
 // Rewrites one sealed accessibility tree and its hashes, so only content is wrong.
-const editTree = (d, route, fn) => { const m = JSON.parse(readFileSync(manifestPath(d))); const path = m.scenarios.flatMap(s => s.checkpoints).find(c => c.route === route).artifacts.accessibility, a = m.artifacts.find(a => a.path === path); const before = readFileSync(join(d, path), 'utf8'), after = fn(before); assert.notEqual(after, before); const b = Buffer.from(after); writeFileSync(join(d, path), b); Object.assign(a, { sha256: sha(b), logical_content_sha256: sha(b), size_bytes: b.length }); writeFileSync(manifestPath(d), JSON.stringify(m)); };
+const editTree = (d, route, fn, scenario = '') => { const m = JSON.parse(readFileSync(manifestPath(d))); const path = m.scenarios.filter(s => s.id.startsWith(scenario)).flatMap(s => s.checkpoints).find(c => c.route === route).artifacts.accessibility, a = m.artifacts.find(a => a.path === path); const before = readFileSync(join(d, path), 'utf8'), after = fn(before); assert.notEqual(after, before); const b = Buffer.from(after); writeFileSync(join(d, path), b); Object.assign(a, { sha256: sha(b), logical_content_sha256: sha(b), size_bytes: b.length }); writeFileSync(manifestPath(d), JSON.stringify(m)); };
 let tests = 0; function test(name, fn) { fn(); tests++; console.log('PASS: ' + name); }
 try {
   test('runner scenarios equal catalog registration', () => assert.deepEqual(Object.keys(SCENARIOS).sort(), catalog.scenarios.filter(s => s.source === SOURCE).map(s => s.id).sort()));
@@ -90,13 +90,13 @@ try {
     ['accessibility tree with a renamed navigation landmark', d => editTree(d, '/', t => t.replace('navigation "Main navigation"', 'navigation')), /navigation landmark mismatch/],
     ['accessibility tree without the main landmark', d => editTree(d, '/myram/', t => t.replace(/^ *main\n/m, '')), /main landmark mismatch/],
     ['accessibility tree of another page', d => editTree(d, '/myram/', () => axAt['/timerline/']), /page title mismatch/],
-    ['accessibility tree with a missing link', d => editTree(d, '/', t => t.replace(/^ *link "Explore MyRAM"\n/m, '')), /link mismatch/],
+    ['accessibility tree with a missing link', d => editTree(d, '/', t => t.replace(/^ *link "Explore MyRAM".*\n/m, '')), /link mismatch/],
     ['accessibility tree with an unnamed link', d => editTree(d, '/', t => t.replace('link "Explore MyRAM"', 'link')), /link mismatch/],
     ['accessibility tree with an unexpected link', d => editTree(d, '/', t => t + '  link "Download"\n'), /link mismatch/],
     ['accessibility tree with a missing heading', d => editTree(d, '/', t => t.replace(/^ *heading "Engineering approach"\n/m, '')), /heading mismatch/],
     ['accessibility tree with missing image alternative text', d => editTree(d, '/timerline/', t => t.replace(/^( *image) ".*"$/m, '$1')), /image mismatch/],
     ['accessibility tree with an unnamed video', d => editTree(d, '/timerline/', t => t.replace(/^( *Video) ".*"$/m, '$1')), /video mismatch/],
-    ...['button "play"', 'button "mute"', 'button "enter full screen"', 'slider "video time scrubber"'].map(control => [`video without its ${control} control`, d => editTree(d, '/timerline/', t => t.replace(`${control}\n`, 'generic\n')), /has no .* (?:button|slider)/]),
+    ...['button "play"', 'button "mute"', 'button "enter full screen"', 'slider "video time scrubber"'].map(control => [`video without its ${control} control`, d => editTree(d, '/timerline/', t => t.replace(`${control} [focusable]\n`, 'generic\n')), /has no .* (?:button|slider)/]),
     ['video controls outside their video', d => editTree(d, '/timerline/', t => t.replace(/^ +(button|slider) /gm, '  $1 ')), /has no play button/],
     ['accessibility tree without a transcript disclosure', d => editTree(d, '/timerline/', t => t.replace(/^ *DisclosureTriangle .*\n/m, '')), /disclosure mismatch/],
     ['unnamed control', d => editTree(d, '/', t => t + '  button\n'), /Unnamed button/],
@@ -109,24 +109,43 @@ try {
     ['purged or supporting artifact', d => editManifest(d, m => { m.artifacts[0].disposition = 'purged'; }), /retention record/]
   ];
   for (const [name, mutate, reason] of cases) test(`rejects ${name}`, () => { const dir = makeRun(); mutate(dir); assert.throws(() => check(dir), reason); });
-  test('controls that are disabled or cannot take focus are rejected', () => {
-    const nodes = () => axNodes(expectedAt['/timerline/']); checkAccessibleActions(nodes(), 'fixture', { played: true });
-    const broken = (role, name, properties) => { const bad = nodes(); bad.find(n => n.role.value === role && (!name || n.name.value === name)).properties = properties; return bad; };
-    const focusable = { name: 'focusable', value: { value: true } }, disabled = { name: 'disabled', value: { value: true } };
-    for (const properties of [[], [disabled], [focusable, disabled]]) {
-      for (const [role, name] of [['link'], ['button', 'play'], ['DisclosureTriangle']]) for (const played of [false, true]) assert.throws(() => checkAccessibleActions(broken(role, name, properties), 'fixture', { played }), /is not operable/, role);
+  test('controls that are disabled or cannot take focus are rejected in sealed trees', () => {
+    // The validator itself must reject these: a runner that skipped the check, or
+    // recorded a video as unplayed, still cannot produce valid evidence.
+    const media = 'portfolio.media', other = 'portfolio.desktop-1440', state = (control, to) => t => t.replace(`${control} [focusable]`, control + to);
+    const attempt = (control, to, scenario) => { const d = makeRun(); editTree(d, '/timerline/', state(control, to), scenario); return () => check(d); };
+    for (const to of ['', ' [disabled]', ' [focusable disabled]']) {
+      for (const control of ['link "Projects"', 'button "play"', 'DisclosureTriangle "Video transcript"']) for (const scenario of [other, media]) assert.throws(attempt(control, to, scenario), /is not operable at/, control);
       // Seeking and full screen are required only once the video has played; mute never is (no audio).
-      for (const [role, name] of [['slider', 'video time scrubber'], ['button', 'enter full screen']]) { checkAccessibleActions(broken(role, name, properties), 'fixture'); assert.throws(() => checkAccessibleActions(broken(role, name, properties), 'fixture', { played: true }), /is not operable/, name); }
-      checkAccessibleActions(broken('button', 'mute', properties), 'fixture', { played: true });
+      for (const control of ['slider "video time scrubber"', 'button "enter full screen"']) { attempt(control, to, other)(); assert.throws(attempt(control, to, media), /is not operable at portfolio\.media\//, control); }
+      for (const scenario of [other, media]) attempt('button "mute"', to, scenario)();
     }
-    assert.throws(() => checkAccessibleActions([], 'fixture'), /No accessible actions/);
+    // Trees recorded before control state was captured cannot prove any of this.
+    const old = makeRun(); editTree(old, '/', t => t.replace(AX_HEADER, '# accessibility-tree v1')); assert.throws(() => check(old), /Invalid accessibility evidence/);
+  });
+  test('a page that lost, renamed or repeated a landmark cannot define an expectation', () => {
+    for (const route of Object.keys(expectedAt).filter(r => r !== '/lifeline.html')) {
+      const path = pageFile(route), html = git('show', `${candidate.commit}:${path}`).toString();
+      for (const tag of ['header', 'nav', 'main', 'footer']) { const without = html.replace(new RegExp(`<${tag}(?=[ >])`), '<div').replace(`</${tag}>`, '</div>'); assert.notEqual(without, html); assert.throws(() => expectedAccessibility(without, path), /exactly its required landmarks/, `${path} ${tag}`); }
+      for (const changed of [html.replace('aria-label="Main navigation"', ''), html.replace('</main>', '</main><main></main>')]) assert.throws(() => expectedAccessibility(changed, path), /exactly its required landmarks/);
+      assert.deepEqual(expectedAt[route].landmarks.map(l => l.role), ['banner', 'navigation', 'main', 'contentinfo']);
+    }
   });
   test('pages with unnamed images, links or videos cannot define an expectation', () => {
-    const html = git('show', `${candidate.commit}:timerline/index.html`).toString(); checkAccessibility(axAt['/timerline/'], expectedAccessibility(html), 'fixture');
-    for (const [from, to] of [[/(<video [^>]*?) aria-label="[^"]*"/, '$1'], [/(<img [^>]*?) alt="[^"]+"/, '$1'], [/(<a class="details"|<a href="\/#projects")>[^<]*</, '$1><']]) { assert.match(html, from); assert.throws(() => expectedAccessibility(html.replace(from, to)), /unnamed/); }
+    const html = git('show', `${candidate.commit}:timerline/index.html`).toString(); checkAccessibility(axAt['/timerline/'], expectedAccessibility(html, 'timerline/index.html'), 'portfolio.media', 'fixture');
+    for (const [from, to] of [[/(<video [^>]*?) aria-label="[^"]*"/, '$1'], [/(<img [^>]*?) alt="[^"]+"/, '$1'], [/(<a class="details"|<a href="\/#projects")>[^<]*</, '$1><']]) { assert.match(html, from); assert.throws(() => expectedAccessibility(html.replace(from, to), 'timerline/index.html'), /unnamed/); }
   });
   test('inherited Git variables cannot substitute another candidate identity', () => {
     const saved = { ...process.env }; try { Object.assign(process.env, { GIT_DIR: join(tmp, 'nowhere.git'), GIT_WORK_TREE: tmp, GIT_OBJECT_DIRECTORY: join(tmp, 'objects') }); check(valid); } finally { for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_OBJECT_DIRECTORY']) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
+  });
+  test('replacement refs cannot substitute another candidate identity', () => {
+    // In a disposable repository, replace the committed candidate by an empty commit.
+    const repo = join(tmp, 'replaced'), env = { ...withoutGitVars(), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+    mkdirSync(repo); const inRepo = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@localhost', ...args], { env, input: '' }).toString().trim();
+    inRepo('init', '-q'); writeFileSync(join(repo, 'page.html'), 'reviewed\n'); inRepo('add', '-A'); inRepo('commit', '-qm', 'candidate');
+    const real = candidateIdentity(repo); inRepo('replace', real.commit, inRepo('commit-tree', inRepo('mktree'), '-m', 'forged'));
+    assert.notEqual(inRepo('rev-parse', 'HEAD^{tree}'), real.tree, 'the replacement must work for ordinary Git commands');
+    assert.deepEqual(candidateIdentity(repo), real);
   });
   test('requires an expected candidate', () => { assert.throws(() => validateEvidence(valid, { catalog }), /Expected candidate/); assert.throws(() => check(valid, { candidate: other }), /does not match expected/); });
   test('evidence missing a scenario registered later is rejected', () => { const partial = makeRun(s => s.id !== 'portfolio.media'); assert.throws(() => check(partial), /Registered scenario missing from evidence: portfolio.media/); });

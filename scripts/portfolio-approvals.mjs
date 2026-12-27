@@ -1,7 +1,7 @@
 // The single public approval policy for the portfolio. Nothing renders without
 // an entry here: `<product>/<platform>` availability records, `myram/sync-pair`,
 // and `<product>/showcase` media groups. Each value binds the exact
-// activationDigest(key, content) SHA-256 and the renewal conditions it was
+// activation digest (SHA-256, see portfolio.mjs) and the renewal conditions it was
 // granted under. Approvals have no time expiry: they stay valid only while
 // every renewal condition is unchanged (see portfolio.mjs), and a change to any
 // of them requires a new reviewed approval. Editing portfolio-content.json
@@ -13,17 +13,19 @@
 // requalification (five metadata-stripped PNG fallbacks decode pixel-identical)
 // and bound to the private inventory commitments. No availability record is approved.
 //
-// 2026-12-27 (PR #65 re-review, finding 4): the digests were recomputed because
-// they now also bind product copy, status wording and template text. The media,
-// platform records, claims and inventory commitments they cover are unchanged.
-// Recomputing a digest does not authorize that wording: the operator's
-// authorization is recorded on PR #65.
+// 2026-12-27 (PR #65 independent review, P1): the digests were recomputed because
+// they now bind the exact published output: the product's page, the home page and
+// every stylesheet and other file those pages load. For Lifeline that is the
+// whole page, including its hand-written text. The published pages, media,
+// platform records, claims and inventory commitments are unchanged. Recomputing
+// a digest (node scripts/portfolio.mjs --digests) does not authorize anything:
+// the operator's authorization is recorded on PR #65.
 const SHOWCASE_RENEWAL = Object.freeze(['media-content', 'associated-claims', 'build-provenance', 'privacy-classification', 'distribution-eligibility']);
 export const approvals = Object.freeze({
-  'timerline/showcase': Object.freeze({ sha256: 'a9b676bb750f43bee0f4d0147a0c8a630ea97455671e962fc871954a67a4b6df', conditions: SHOWCASE_RENEWAL }),
-  'myram/showcase': Object.freeze({ sha256: '5820695d7323fcf64d7a71d0a0e57f04fadbe4dc43f3bdef4b501dc0611c80fa', conditions: SHOWCASE_RENEWAL }),
-  'lifeline/showcase': Object.freeze({ sha256: '07fdb7743943d2ebfd7f96acce16a7bebd1b3d92ee6a2bcf2680574c45cd0eed', conditions: SHOWCASE_RENEWAL }),
-  'runline/showcase': Object.freeze({ sha256: '6ac961e6b5d11f011b58fe9922ec115092132da2cf55617a6f35821d0e746bc1', conditions: SHOWCASE_RENEWAL }),
-  'farmline/showcase': Object.freeze({ sha256: '04a80d313c194d19cf561e66898162071bd10f66eb63eae0eebe7a0c966f35b1', conditions: SHOWCASE_RENEWAL }),
-  'homepage-dashboard/showcase': Object.freeze({ sha256: 'fe0ea303a1972900c0792a02225659119852e478f5bab653e00ae866e387c996', conditions: SHOWCASE_RENEWAL })
+  'timerline/showcase': Object.freeze({ sha256: '7139d16fb570825f1c0b98ca2c5a4de97069592dc66e43bf81ce98786c998ff6', conditions: SHOWCASE_RENEWAL }),
+  'myram/showcase': Object.freeze({ sha256: 'b8622ebc5a1cf5984e84d9fc266b42ff253799f2a87f0e09de0f9ba2ff762e09', conditions: SHOWCASE_RENEWAL }),
+  'lifeline/showcase': Object.freeze({ sha256: 'c5773d88edad3d64a2038df83b171abd8b6396dabf9d4052ad0d4280b4da5abc', conditions: SHOWCASE_RENEWAL }),
+  'runline/showcase': Object.freeze({ sha256: '8c2a8dde5694c63a3eaaf13864e1f4ff8746c4c37aa566fcc3ef9564ab189c2a', conditions: SHOWCASE_RENEWAL }),
+  'farmline/showcase': Object.freeze({ sha256: 'c5fae6f29f34266366b500b2b375f261df707195e81e1948f52eada2e13d7ca0', conditions: SHOWCASE_RENEWAL }),
+  'homepage-dashboard/showcase': Object.freeze({ sha256: 'ad2b2a417bb43e789ab5325a35c6291d1e97f199aa32a525bce95af5c048d5fd', conditions: SHOWCASE_RENEWAL })
 });
