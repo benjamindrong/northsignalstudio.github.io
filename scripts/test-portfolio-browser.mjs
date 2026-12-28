@@ -231,7 +231,9 @@ async function main() {
     if (child && child.exitCode === null) { child.kill('SIGTERM'); await new Promise(r => { const t = setTimeout(r, 2000); child.once('exit', () => { clearTimeout(t); r(); }); }); if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); }
     // A Chrome helper can outlive the browser and hold this pipe open.
     child?.stderr.destroy();
-    await new Promise(r => server.close(() => r())); rmSync(profile, { recursive: true, force: true });
+    await new Promise(r => server.close(() => r()));
+    // That helper can also still be writing to the profile, so retry until it is gone.
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
