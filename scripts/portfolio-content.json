@@ -31,7 +31,7 @@
       "showcase": {
         "cover": "timerline-iphone-analog",
         "note": "Recorded on the app’s existing iPhone, Android and Mac builds. The desktop screenshot uses an earlier verified capture.",
-        "inventorySha256": "4ecd11d71283ae29cd24e7d3ffecf9fdb0e27989da7e867843f2cbf4e2af196e",
+        "inventorySha256": "83f6cc0eaa1d0b1a01db14ddabea7ace1e925357926b80c8f20a52f0d9f5ea40",
         "assets": [
           {
             "id": "timerline-iphone-timers-demo",
@@ -40,32 +40,32 @@
             "platforms": [
               "ios"
             ],
-            "title": "Create and manage independent timers",
-            "alt": "Timerline on iPhone offers stopwatches and countdowns.",
+            "title": "Run, pause and finish a countdown",
+            "alt": "Timerline on iPhone runs, pauses and finishes a ten-second countdown.",
             "files": [
               {
                 "path": "assets/portfolio-media/timerline/timerline-iphone-timers-demo.mp4",
-                "sha256": "88f865b1a95429b5f85c99ce3520a32c9424ac33c9f77ae92dcf629954da667b",
-                "size_bytes": 1347854,
+                "sha256": "34446e7a8f993db7810051151bcbc15ac0c5974bed022d72fe5cc0d2b7f573ec",
+                "size_bytes": 957471,
                 "width": 720,
-                "height": 1564
+                "height": 1566
               },
               {
                 "path": "assets/portfolio-media/timerline/timerline-iphone-timers-demo.webp",
-                "sha256": "8659f9f31192eff75f72eed691732ed6c1c20efc51096713956ba0c015f33b51",
-                "size_bytes": 43548,
+                "sha256": "2d3c54d57517a62ed00e63aec5c8b3a125d475e073f78e2def1731e531767471",
+                "size_bytes": 49006,
                 "width": 720,
-                "height": 1564
+                "height": 1566
               },
               {
                 "path": "assets/portfolio-media/timerline/timerline-iphone-timers-demo.en.vtt",
-                "sha256": "ae73f1ae847e02182033d7cabbeec2e69fba983507ae503bbcd1612a2b996c8b",
-                "size_bytes": 419
+                "sha256": "86fd1fcad2da3a57a19c7967614413e0d949f2f5e0bfb43d478fb3f599cb6c25",
+                "size_bytes": 505
               },
               {
                 "path": "assets/portfolio-media/timerline/timerline-iphone-timers-demo.txt",
-                "sha256": "47b4f015eb84550a0bafec763eacf56e5957dec1e549ed9ab130c8490ce1f92a",
-                "size_bytes": 359
+                "sha256": "15e200602d9c8ccf397049b9b7974dd3fb5f89c6c68c08566918a736cf8ae492",
+                "size_bytes": 418
               }
             ]
           },
@@ -234,29 +234,29 @@
             "platforms": [
               "ios"
             ],
-            "title": "Focus countdown",
-            "alt": "Expanded Focus Session countdown on iPhone with completion sound choice",
+            "title": "LCD-style countdown",
+            "alt": "Running countdown on iPhone with an LCD-style display, below a stopwatch",
             "files": [
               {
                 "path": "assets/portfolio-media/timerline/timerline-iphone-countdown-480w.webp",
-                "sha256": "18a01e38572891a09d5559eb813cd99871c9972daf1dcbe526a32d5094e313a0",
-                "size_bytes": 28200,
+                "sha256": "db28ba87cd3f834df6bcc6c9f532bf75eef7bea7e857dbe9bf55c380504fa133",
+                "size_bytes": 30474,
                 "width": 480,
-                "height": 1043
+                "height": 1044
               },
               {
                 "path": "assets/portfolio-media/timerline/timerline-iphone-countdown-960w.webp",
-                "sha256": "9bf80fabadc18b9cf486772b203f35c1bb33dcfb6cd110b20e916f6d3afc1e0d",
-                "size_bytes": 66046,
+                "sha256": "ac5e48fa48300bd82de6ba11468597b769e689bffe863a52864b3bd96545a9c0",
+                "size_bytes": 66810,
                 "width": 960,
-                "height": 2086
+                "height": 2087
               },
               {
                 "path": "assets/portfolio-media/timerline/timerline-iphone-countdown-960w.png",
-                "sha256": "2d6ead91b4a383633d20afa1445313bbdb1dd490aab65a671c84f73ce4647174",
-                "size_bytes": 290365,
+                "sha256": "aef101b4ffb7819a80e65096199460a4849dcc054dc795ce497d76dbb8ac9d00",
+                "size_bytes": 379489,
                 "width": 960,
-                "height": 2086
+                "height": 2087
               }
             ]
           },

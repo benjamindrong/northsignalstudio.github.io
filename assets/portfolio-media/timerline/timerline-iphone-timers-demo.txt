@@ -1,8 +1,10 @@
 Timerline on iOS
-This video has no sound. Pauses were removed by cuts.
+This video has no sound. It is one continuous section of a longer recording.
 
-0:00  Timerline on iPhone offers stopwatches and countdowns.
-0:02  A 25-minute Focus Session countdown is created.
-0:06  A five-minute Tea Break countdown joins it.
-0:09  A Workout stopwatch completes the set, and a timer opens to show its controls.
-0:14  The same timers in dark theme.
+0:00  Timerline on iPhone shows a stopwatch and a ten-second countdown.
+0:02  The countdown opens to its LCD-style display.
+0:04  It starts and counts down.
+0:09  It is paused at five seconds.
+0:13  It resumes and counts down to zero.
+0:17  “Time's up” appears, followed by an alarm banner.
+0:21  The alarm is stopped.

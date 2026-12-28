@@ -25,11 +25,15 @@
 // the App Store; MyRAM for iOS and macOS is in restricted testing. The home page
 // changed, so every showcase digest was recomputed. Media is unchanged; the
 // Timerline and MyRAM inventory commitments were renewed for the new access.
+//
+// 2026-12-28 (NORD-4): the Timerline iPhone video and countdown screenshot were
+// replaced with a recording of the released LCD-style display. Only the two
+// Timerline digests change.
 const SHOWCASE_RENEWAL = Object.freeze(['media-content', 'associated-claims', 'build-provenance', 'privacy-classification', 'distribution-eligibility']);
 const RECORD_RENEWAL = Object.freeze(['record-content', 'associated-claims', 'build-provenance', 'distribution-eligibility']);
 export const approvals = Object.freeze({
-  'timerline/showcase': Object.freeze({ sha256: 'a1d38b07ab1249921faa631ec51a96eaa07fbf0abd0dbc94cd59447010167a78', conditions: SHOWCASE_RENEWAL }),
-  'timerline/ios': Object.freeze({ sha256: '6237c5c35df1a9ba3d1da479a955253cc0554f8b0b86b33a8783b75d7913b162', conditions: RECORD_RENEWAL }),
+  'timerline/showcase': Object.freeze({ sha256: '5aa8132a26bf11c02177f4561cea589c1a9eae61654509aeedcf74e245d6607a', conditions: SHOWCASE_RENEWAL }),
+  'timerline/ios': Object.freeze({ sha256: '5d6bbfc63cea0b654f1e5fee84bb6d41a4baba5a28e30e28f0de6e531a2a17d9', conditions: RECORD_RENEWAL }),
   'myram/showcase': Object.freeze({ sha256: 'b44cb779e1738eeae152192c368790404c472c8db92e9b1504e4149d1468ace6', conditions: SHOWCASE_RENEWAL }),
   'myram/ios': Object.freeze({ sha256: 'a20ed120860e92256c7a83c996e102cf66cb2691a3b68d5598717c1ac8701d5b', conditions: RECORD_RENEWAL }),
   'myram/macos': Object.freeze({ sha256: '31e5b5f5f9087e53a9792ac0d190f2b12b2bebc314e5f96aa3207e48dfa27a47', conditions: RECORD_RENEWAL }),
