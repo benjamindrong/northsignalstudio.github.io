@@ -1,0 +1,12 @@
+Runline on Android
+This video has no sound. Pauses were removed by cuts.
+
+0:00  Runline on event day, with a fictional event and drivers.
+0:02  The next attempt starts.
+0:05  The raw result is entered.
+0:11  The adjustment is set to zero.
+0:14  The corrected result is entered.
+0:17  A short note is added.
+0:22  The attempt is recorded.
+0:26  Standings opens from the screen menu.
+0:29  Standings update with the new result.

@@ -1,0 +1,81 @@
+#!/bin/sh
+# Pre-push gate for this repository (enable with: node scripts/setup-git-hooks.mjs --inventory <path>).
+# Runs the permission-independent portfolio verification, including the private
+# inventory check, on the exact commit being pushed in a temporary worktree.
+# Browser evidence is a separate completion gate: node scripts/verify-portfolio.mjs --browser <run-dir>.
+set -eu
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+# Git exports repository variables (GIT_DIR, GIT_INDEX_FILE, ...) to hooks. Clear
+# them so verification, and any repository its tests create, can only act on
+# the temporary worktree or its own disposable repositories.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+inventory=$(git config --get portfolio.privateInventory || true)
+if [ -z "$inventory" ] || [ ! -f "$inventory" ]; then
+  echo "pre-push: portfolio.privateInventory is not set to an existing file; run node scripts/setup-git-hooks.mjs --inventory <path>" >&2
+  exit 1
+fi
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+zero=0000000000000000000000000000000000000000
+# This hook owns only $dir/wt: a worktree it registered itself inside a private
+# directory that mktemp created for this process. cleanup runs after every
+# verification and on exit or interruption. It discards what verification left
+# there only while the worktree is still the detached checkout made below, in
+# this repository, and removes it without --force. Anything else is reported and
+# kept. If verification deleted the worktree, only its registration is removed.
+dir=
+sha=
+cleanup() {
+  [ -n "$dir" ] || return 0
+  wt=$dir/wt
+  if [ -e "$wt" ]; then
+    if [ "$(git -C "$wt" rev-parse --show-toplevel 2>/dev/null)" != "$wt" ] || [ "$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" != "$common" ] || [ "$(git -C "$wt" rev-parse HEAD 2>/dev/null)" != "$sha" ] || git -C "$wt" symbolic-ref -q HEAD >/dev/null; then
+      echo "pre-push: $wt is no longer the checkout this hook created; not removing it" >&2
+      return 1
+    fi
+    left=$(git -C "$wt" status --porcelain --ignored --untracked-files=all) || return 1
+    if [ -n "$left" ]; then
+      printf 'pre-push: discarding files verification left in its temporary worktree:\n%s\n' "$left" >&2
+      git -C "$wt" reset --hard --quiet && git -C "$wt" clean -ffdxq || return 1
+    fi
+  fi
+  if git -C "$root" worktree list --porcelain | grep -Fqx "worktree $wt" && ! git -C "$root" worktree remove "$wt"; then
+    echo "pre-push: could not remove temporary worktree $wt" >&2
+    return 1
+  fi
+  if [ -e "$dir" ]; then rmdir "$dir" || return 1; fi
+  dir=
+}
+finish() {
+  status=$?
+  trap - EXIT
+  trap '' HUP INT TERM
+  cleanup || status=1
+  exit "$status"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  # Commits that predate the portfolio generator have nothing to verify.
+  git cat-file -e "$local_sha:scripts/portfolio.mjs" 2>/dev/null || continue
+  if ! git cat-file -e "$local_sha:scripts/verify-portfolio.mjs" 2>/dev/null; then
+    echo "pre-push: $local_ref contains the portfolio but not scripts/verify-portfolio.mjs" >&2
+    exit 1
+  fi
+  sha=$local_sha
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/portfolio-prepush.XXXXXX")
+  dir=$(cd "$dir" && pwd -P)
+  git -C "$root" worktree add --detach --quiet "$dir/wt" "$sha"
+  status=0
+  (cd "$dir/wt" && node scripts/verify-portfolio.mjs --baseline origin/main --inventory "$inventory") </dev/null || status=$?
+  cleanup || exit 1
+  if [ "$status" -ne 0 ]; then
+    echo "pre-push: portfolio verification failed for $local_sha ($local_ref)" >&2
+    exit 1
+  fi
+done
+exit 0

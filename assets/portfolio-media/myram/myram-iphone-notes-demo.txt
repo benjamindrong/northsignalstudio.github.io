@@ -1,0 +1,10 @@
+MyRAM on iOS
+This video has no sound. Pauses were removed by cuts.
+
+0:00  MyRAM keeps short notes in one list.
+0:04  A new note is named Weekend garden plan.
+0:09  The first line is typed in the editor.
+0:14  Pinning moves that line to the highlighted section, and more lines are added.
+0:19  A second line is pinned.
+0:24  Both pinned highlights stay above the note text.
+0:28  Back in the list, the note shows its pinned highlights.

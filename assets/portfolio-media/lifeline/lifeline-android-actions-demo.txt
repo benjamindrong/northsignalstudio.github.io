@@ -1,0 +1,14 @@
+Lifeline on Android
+This video has no sound. Pauses were removed by cuts.
+
+0:00  The Lifeline dashboard, shown with fictional data only.
+0:04  Your actions lists personal follow-ups and scheduled checks.
+0:07  A new action is started.
+0:10  Its type is set to Follow up.
+0:13  The action is titled Confirm pickup window.
+0:26  A short note is added.
+0:35  A fictional pharmacy contact is entered.
+0:42  A reminder time is chosen.
+0:50  The time zone is confirmed.
+0:53  The action is saved to encrypted storage on the device.
+0:59  The dashboard now counts three open actions.

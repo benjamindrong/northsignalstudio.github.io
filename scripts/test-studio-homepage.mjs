@@ -14,12 +14,12 @@ const icons = {
 };
 const html = (await read('index.html')).toString('utf8');
 const products = [['MyRAM','myram'], ['Lifeline','lifeline'], ['Timerline','timerline'], ['Homepage Dashboard','homepage-dashboard']];
-const cards = [...html.matchAll(/<section class="app-card">([\s\S]*?)<\/section>/g)].map(m => m[1]);
-assert.equal(cards.length, products.length);
+const cards = [...html.matchAll(/<article class="card">([\s\S]*?)<\/article>/g)].map(m => m[1]);
+assert.equal(cards.length, 6);
 for (const [name,slug] of products) {
   const matches = cards.filter(card => card.includes('<h3>' + name + '</h3>'));
   assert.equal(matches.length,1,name + ': unique card');
-  assert.ok(matches[0].includes('<img src="assets/apps/' + slug + '.png" alt="" width="72" height="72">'),name + ': matching icon');
+  assert.ok(matches[0].includes('<img src="/assets/apps/' + slug + '.png" alt="" width="72" height="72">'),name + ': matching icon');
 }
 assert.equal(new Set(Object.values(icons)).size,5,'Distinct app and company icons');
 for (const [path,identity] of Object.entries(icons)) {
@@ -30,12 +30,17 @@ for (const [path,identity] of Object.entries(icons)) {
   assert.equal(bytes.readUInt32BE(20),192);
   assert.equal(blob(bytes),identity,path + ': reviewed asset identity');
 }
-for (const path of ['index.html','lifeline.html','privacy.html','support.html','terms.html']) {
+for (const path of ['lifeline.html','privacy.html','support.html','terms.html']) {
   const page = (await read(path)).toString('utf8');
   assert.ok(page.includes('<link rel="icon" type="image/png" href="icon.png">'),path + ': studio favicon');
   assert.ok(page.includes('<img src="icon.png" alt="North Signal Studio logo">'),path + ': studio header');
 }
-for (const href of ['lifeline.html','dashboard/','support.html','privacy.html','terms.html']) {
+for (const path of ['index.html','timerline/index.html','myram/index.html','farmline/index.html','runline/index.html','homepage-dashboard/index.html']) {
+  const page = (await read(path)).toString('utf8');
+  assert.ok(page.includes('<link rel="icon" type="image/png" href="/icon.png">'),path + ': studio favicon');
+  assert.ok(page.includes('<a class="brand" href="/"><img src="/icon.png" width="36" height="36" alt="">North Signal Studio</a>'),path + ': studio header');
+}
+for (const href of ['lifeline.html','/dashboard/','/support.html','/privacy.html','/terms.html']) {
   assert.ok(html.includes('href="' + href + '"'),'Preserved link: ' + href);
 }
 console.log('Studio homepage and branding contract: PASS');

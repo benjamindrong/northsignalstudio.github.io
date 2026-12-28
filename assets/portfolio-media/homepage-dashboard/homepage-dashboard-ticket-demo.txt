@@ -1,0 +1,8 @@
+Homepage Dashboard on macOS
+This video has no sound. It is assembled from rendered app screens, so its pacing is not real time.
+
+0:00  Homepage Dashboard groups tickets by project. All content is fictional.
+0:02  A ticket opens with time tracking, priority and details.
+0:04  A new ticket is started and summarized.
+0:08  Objective, scope and acceptance criteria are filled in.
+0:14  The created ticket appears at the top of the list.
