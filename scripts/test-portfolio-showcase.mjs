@@ -27,6 +27,9 @@ const ACCESS={'timerline/index.html':['View on App Store -> https://apps.apple.c
   'myram/index.html':[`Request iOS test access -> ${TEST_ACCESS}`,'Watch iOS demo -> #myram-iphone-notes-demo',`Request macOS test access -> ${TEST_ACCESS}`,'Watch macOS demo -> #myram-iphone-mac-sync-demo']};
 for(const [p,html] of Object.entries(pages)){
   assert.deepEqual(access(html),ACCESS[p]??[],p);
+  // Counted anywhere in the page, so an image label or reworded link cannot carry one unnoticed.
+  assert.equal([...html.matchAll(/View on App Store/gi)].length,p==='timerline/index.html'?1:0,p);
+  assert.equal([...html.matchAll(/test access/gi)].length,p==='myram/index.html'?2:0,p);
   assert.equal([...html.matchAll(/Public release/g)].length,['index.html','timerline/index.html'].includes(p)?1:0,p);
   assert.equal([...html.matchAll(/Restricted testing/g)].length,['index.html','myram/index.html'].includes(p)?2:0,p);
 }
