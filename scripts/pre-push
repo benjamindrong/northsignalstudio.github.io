@@ -1,0 +1,25 @@
+#!/bin/bash
+# North Signal Studio pre-push check. Git only: it reads the pushed commits from
+# Git and never runs tests, a browser, Node or a temporary worktree.
+# Installed as a standalone copy, so every branch uses this same check:
+#   node scripts/setup-git-hooks.mjs
+set -euo pipefail
+while IFS= read -r update || [[ -n "$update" ]]; do
+  # Git supplies the source as typed (a branch, HEAD, a SHA, or an expression
+  # that may contain spaces), so only the last three fields identify the update.
+  if [[ ! "$update" =~ \ ([0-9a-f]{40})\ ([^\ ]+)\ ([0-9a-f]{40})$ ]]; then
+    printf 'pre-push: unrecognized update: %s\n' "$update" >&2
+    exit 1
+  fi
+  local_sha=${BASH_REMATCH[1]} remote_ref=${BASH_REMATCH[2]} remote_sha=${BASH_REMATCH[3]}
+  # Deletions have no content to check; tags are not branch publication.
+  if [[ "$local_sha" =~ ^0+$ || "$remote_ref" != refs/heads/* ]]; then continue; fi
+  if [[ "$remote_ref" == refs/heads/main && ! "$remote_sha" =~ ^0+$ ]]; then
+    base=$remote_sha
+  elif ! base=$(git merge-base refs/remotes/origin/main "$local_sha"); then
+    printf 'pre-push: no common commit with origin/main; run git fetch origin first\n' >&2
+    exit 1
+  fi
+  printf 'pre-push: git diff --check %s..%s\n' "$base" "$local_sha"
+  git diff --no-ext-diff --check "$base" "$local_sha" --
+done
