@@ -453,7 +453,7 @@
     },
     {
       "id": "portfolio.availability",
-      "behavior": "Rendered platform statuses on product pages and home cards equal the generator output for the committed approvals, and the only access actions present are those of approved records (currently none).",
+      "behavior": "Rendered platform statuses on product pages and home cards equal the generator output for the committed approvals, and the only access actions present are those of approved records.",
       "platform": "Web, headless Google Chrome",
       "viewport": {
         "width": 1440,

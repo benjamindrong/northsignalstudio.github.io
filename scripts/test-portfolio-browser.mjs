@@ -144,7 +144,7 @@ async function main() {
             assert.ok(await evalJS('(async()=>{await Promise.all([...document.images].map(i=>{i.loading="eager";return i.decode().catch(()=>null)}));return [...document.images].every(i=>i.complete&&i.naturalWidth>0)})()'), `Broken image at ${route}`);
             assert.equal(await evalJS('document.querySelectorAll("video").length'), videoCount[route], 'Unexpected video count');
             assert.ok(await evalJS('[...document.querySelectorAll("video")].every(v=>v.controls&&!v.autoplay&&v.querySelector("track[kind=captions]")&&v.closest("figure").querySelector("details"))'), 'Accessible video controls/captions/transcript');
-            assert.ok(await evalJS('![...document.links].some(a=>/^(Download |Request .* (test|beta) access|Request Beta Access|Watch .* demo)/i.test(a.textContent.trim()))'), 'Unexpected availability action');
+            assert.deepEqual(await evalJS('[...document.links].map(a=>a.textContent.trim()).filter(t=>/^(Request |Download |View on |Watch )/i.test(t))'), expected[route].actions, `Access actions ${route}`);
             if (route !== '/lifeline.html') {
               await key('Tab', 9); assert.equal(await evalJS('document.activeElement.textContent.trim()'), 'Skip to content', route);
               await key('Enter', 13); await until('location.hash==="#main"', 'skip link');

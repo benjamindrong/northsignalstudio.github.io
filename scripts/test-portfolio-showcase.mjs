@@ -16,9 +16,18 @@ const original=readFileSync(join(root,'lifeline.html'),'utf8');
 const pages=render(data,original,{root});
 for(const [p,html] of Object.entries(pages)){
   assert.equal(html,readFileSync(join(root,p),'utf8'),p+' generated identity');
-  assert.doesNotMatch(html,/Private portfolio preview|post-recording|review-media\/|Download .* installer|View on App Store|View on Google Play/);
-  // No access action or availability claim exists without an approved record.
-  assert.doesNotMatch(html,/Request Beta Access|Request .* test access|TestFlight|Private beta|Restricted testing|Public release|release pending|release not confirmed/i,p);
+  assert.doesNotMatch(html,/Private portfolio preview|post-recording|review-media\/|Download .* installer|View on Google Play/);
+  assert.doesNotMatch(html,/Request Beta Access|TestFlight|Private beta|release pending|release not confirmed/i,p);
+}
+// Exactly these pages carry an availability claim or access action, each from an approved record.
+const access=html=>[...html.matchAll(/<a href="([^"]+)">((?:View on|Request|Watch|Download) [^<]+)<\/a>/g)].map(m=>`${m[2]} -> ${m[1]}`);
+const TEST_ACCESS='mailto:northsignalstudio@proton.me?subject=North%20Signal%20Studio%20test%20access';
+const ACCESS={'timerline/index.html':['View on App Store -> https://apps.apple.com/us/app/timerline/id6823256867','Watch iOS demo -> #timerline-iphone-timers-demo'],
+  'myram/index.html':[`Request iOS test access -> ${TEST_ACCESS}`,'Watch iOS demo -> #myram-iphone-notes-demo',`Request macOS test access -> ${TEST_ACCESS}`,'Watch macOS demo -> #myram-iphone-mac-sync-demo']};
+for(const [p,html] of Object.entries(pages)){
+  assert.deepEqual(access(html),ACCESS[p]??[],p);
+  assert.equal([...html.matchAll(/Public release/g)].length,['index.html','timerline/index.html'].includes(p)?1:0,p);
+  assert.equal([...html.matchAll(/Restricted testing/g)].length,['index.html','myram/index.html'].includes(p)?2:0,p);
 }
 const files=data.products.flatMap(p=>p.showcase.assets.flatMap(a=>a.files));
 assert.equal(files.length,87);
@@ -27,8 +36,8 @@ assert.equal(Object.values(pages).map(s=>[...s.matchAll(/<video controls playsin
 assert.equal(Object.values(pages).map(s=>[...s.matchAll(/<figure class="showcase-shot/g)].length).reduce((x,y)=>x+y,0),20);
 const statuses=html=>[...html.matchAll(/<h3>(iOS|macOS|Android)<\/h3><p class="small">([^<]+)</g)].map(m=>m[1]+': '+m[2]).join(' | ');
 const SHOWN='Demonstration shown; availability not confirmed',NONE='Availability not confirmed';
-assert.equal(statuses(pages['timerline/index.html']),`macOS: ${SHOWN} | iOS: ${SHOWN} | Android: ${SHOWN}`);
-assert.equal(statuses(pages['myram/index.html']),`iOS: ${SHOWN} | macOS: ${SHOWN} | Android: Release planned; synchronization not ready`);
+assert.equal(statuses(pages['timerline/index.html']),`macOS: ${SHOWN} | iOS: Public release | Android: ${SHOWN}`);
+assert.equal(statuses(pages['myram/index.html']),`iOS: Restricted testing | macOS: Restricted testing | Android: Release planned; synchronization not ready`);
 for(const p of ['lifeline.html','runline/index.html','farmline/index.html'])assert.equal(statuses(pages[p]),`iOS: ${NONE} | macOS: ${NONE} | Android: ${SHOWN}`,p);
 assert.equal(statuses(pages['homepage-dashboard/index.html']),`macOS: ${SHOWN}`);
 for(const [p,html] of Object.entries(pages)){
@@ -44,10 +53,11 @@ const site=()=>{const dir=realpathSync(mkdtempSync(join(tmpdir(),'portfolio-site
 const independentlyApproved=dir=>{
   const bytes=p=>sha(readFileSync(join(dir,p))),sorted=x=>Array.isArray(x)?x.map(sorted):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x;
   const manifest=JSON.parse(readFileSync(join(dir,'scripts/portfolio-content.json'),'utf8')),home=['index.html','icon.png','assets/studio-theme.css','portfolio/style.css','portfolio/showcase.css',...['homepage-dashboard','lifeline','myram','timerline'].map(n=>`assets/apps/${n}.png`)];
-  assert.equal(manifest.products.flatMap(p=>p.platforms).filter(r=>r.state!=='planned').length,0,'Extend this check when an availability record is approved');
+  assert.equal(manifest.products.flatMap(p=>p.platforms).filter(r=>r.claims?.includes('two-way-sync')).length,0,'Extend this check when the sync pair is approved');
   return manifest.products.every(p=>p.showcase.assets.every(a=>a.files.every(f=>bytes(f.path)===f.sha256)))&&manifest.products.every(p=>{
-    const published=Object.fromEntries([...home,p.id==='lifeline'?'lifeline.html':`${p.id}/index.html`].map(f=>[f,bytes(f)])),key=`${p.id}/showcase`;
-    return sha(JSON.stringify(sorted({key,conditions:['media-content','associated-claims','build-provenance','privacy-classification','distribution-eligibility'],content:{showcase:p.showcase,platforms:p.platforms},claimTexts:CLAIMS[p.id],published})))===approvals[key].sha256;
+    const published=Object.fromEntries([...home,p.id==='lifeline'?'lifeline.html':`${p.id}/index.html`].map(f=>[f,bytes(f)]));
+    const matches=(key,conditions,content)=>sha(JSON.stringify(sorted({key,conditions,...content,published})))===approvals[key]?.sha256;
+    return p.platforms.filter(r=>r.state!=='planned').every(r=>matches(`${p.id}/${r.id}`,['record-content','associated-claims','build-provenance','distribution-eligibility'],{content:{record:r,claimTexts:r.claims.map(c=>CLAIMS[p.id][c])}}))&&matches(`${p.id}/showcase`,['media-content','associated-claims','build-provenance','privacy-classification','distribution-eligibility'],{content:{showcase:p.showcase,platforms:p.platforms},claimTexts:CLAIMS[p.id]});
   });
 };
 assert.ok(independentlyApproved(root),'The published files are not exactly what the committed approvals bind');
@@ -116,16 +126,18 @@ assert.ok(independentlyApproved(root),'The published files are not exactly what 
       ['branch: two-platform asset',gallery,"e(a.platform) + ' · demonstration</p>","e(a.platform) + (a.platforms.length > 1 ? ' · available now' : ' · demonstration') + '</p>"],
       ['branch: number of assets',gallery,"'</div><h2>Screenshots</h2>","'</div>' + (group.assets.length > 2 ? '<p>Available now in stores.</p>' : '') + '<h2>Screenshots</h2>"],
       ['branch: image shape',gallery,"</strong> · ' + e(a.platform) + '","</strong> · ' + e(a.platform) + (png.width !== png.height ? ' · available now' : '') + '"],
-      ['branch: one platform',"?UNCONFIRMED.shown:UNCONFIRMED.none;}","?(r.id==='ios'?'Available now':UNCONFIRMED.shown):UNCONFIRMED.none;}"],
+      ['branch: one platform',"?UNCONFIRMED.shown:UNCONFIRMED.none;}","?(r.id==='macos'?'Available now':UNCONFIRMED.shown):UNCONFIRMED.none;}"],
       // Attributes are published too.
       ['attribute a stylesheet could show','<section aria-labelledby="availability">','<section class="Available now" aria-labelledby="availability">'],
       // Wording in copy, statuses and templates.
       ['status with a demonstration','Demonstration shown; availability not confirmed','Available now'],
+      ['public release status',"public:'Public release'","public:'Out now everywhere'"],
+      ['restricted testing status',"testing:'Restricted testing'","testing:'Open beta'"],
       ['status without a demonstration',"none:'Availability not confirmed'","none:'Release planned'"],
       ['product introduction','See the separate platform availability below.\'},\n  myram','Timerline is available on the App Store.\'},\n  myram'],
       ['approved planned status','Release planned; synchronization not ready','Released on Google Play'],
       ['approved planned status removed',",planned:{android:'Release planned; synchronization not ready'}",''],
-      ['planned status added to another product',"See the separate platform availability below.'},\n  myram","See the separate platform availability below.',planned:{ios:'Release planned'}},\n  myram"],
+      ['planned status added to another product',"See the separate platform availability below.'},\n  myram","See the separate platform availability below.',planned:{macos:'Release planned'}},\n  myram"],
       ['planned-release introduction','Android synchronization is not ready and Android release is planned.','Android synchronization is ready.'],
       ['product description','Event operations and result workflows.','Runline is released on Android.'],
       ['product headline','Agricultural reference workflows.\',intro','Now on Google Play.\',intro'],
@@ -150,10 +162,10 @@ try{
   check(data);
   const edited=structuredClone(data);edited.products[1].showcase.note+=' Edited.';
   assert.throws(()=>check(edited),/Approval does not bind exact content: myram\/showcase/);
-  const beta=structuredClone(data);beta.products[1].platforms[0]={id:'ios',state:'testing',version:'1',requirements:'iOS',claims:[],media:null,action:{audience:'Invitation-only beta'}};
+  const beta=structuredClone(data);beta.products[1].platforms[2]={id:'android',state:'testing',version:'1',requirements:'Android',claims:[],media:null,action:{audience:'Invitation-only beta'}};
   // Even if everything else is renewed for the new record, the showcase approval still has to be.
-  assert.throws(()=>check(beta,renewed(beta,'myram/ios',...Object.keys(approvals).filter(k=>k!=='myram/showcase'))),/does not bind exact content: myram\/showcase/);
-  assert.throws(()=>check(beta,renewed(beta,'myram/showcase')),/No reviewed activation: myram\/ios/);
+  assert.throws(()=>check(beta,renewed(beta,'myram/android',...Object.keys(approvals).filter(k=>k!=='myram/showcase'))),/does not bind exact content: myram\/showcase/);
+  assert.throws(()=>check(beta,renewed(beta,'myram/showcase')),/No reviewed activation: myram\/android/);
   const unexpected=join(tmp,'assets/portfolio-media/timerline/private.txt');
   writeFileSync(unexpected,'fixture');
   assert.throws(()=>check(data),/Unapproved media file/);

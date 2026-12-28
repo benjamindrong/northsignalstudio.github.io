@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { render, requiredDigests } from './portfolio.mjs';
-import { SHOWCASE_CONDITIONS, RECORD_CONDITIONS } from './portfolio-published.mjs';
+import { CLAIMS, SHOWCASE_CONDITIONS, RECORD_CONDITIONS, checkApprovals, requiredDigests as digestsFor } from './portfolio-published.mjs';
 import { checkMediaMetadata } from './portfolio-media-policy.mjs';
 const initial=JSON.parse(readFileSync(new URL('./portfolio-content.json',import.meta.url),'utf8'));
 const fixture={schemaVersion:2,products:initial.products.map(p=>({id:p.id,platforms:p.platforms.map(r=>({id:r.id,state:'planned'})),showcase:null}))};
@@ -49,6 +49,23 @@ try{
  const release=record('macos','public',{claims:['event'],action:{url:'https://github.com/example/studio-releases/releases/download/v1/Timerline.dmg',checksum:'a'.repeat(64)}});
  const rel=setRecord(3,1,release),relPolicy=approve(rel);
  test('public direct installer requires exact approval and checksum',()=>{assert.throws(()=>check(rel));check(rel,relPolicy);const out=render(rel,base,{root,policy:relPolicy});assert.match(out['runline/index.html'],/Download macOS installer/);assert.match(out['runline/index.html'],/SHA-256/);const altered=structuredClone(rel);altered.products[3].platforms[1].version='2.0';assert.throws(()=>check(altered,relPolicy));});
+ // The showcase approval binds these too, so each is checked on the record's own digest.
+ test('an availability record approval binds its claim texts and the published pages by itself',()=>{
+  const pages=render(rel,base,{root,policy:relPolicy}),own=p=>digestsFor(rel,p,root)['runline/macos'],approved=relPolicy['runline/macos'].sha256;
+  assert.equal(own(pages),approved);
+  const kept=CLAIMS.runline.event;try{CLAIMS.runline.event='Edited claim.';assert.notEqual(own(pages),approved);}finally{CLAIMS.runline.event=kept;}
+  for(const page of ['index.html','runline/index.html'])assert.notEqual(own({...pages,[page]:pages[page].replace('</h1>','</h1><p>Edited.</p>')}),approved,page);
+  assert.equal(own(pages),approved);
+ });
+ test('the published files need the sync pair approval whenever either Apple record claims sync',()=>{
+  const pages=render(fixture,base,{root,policy:{}});
+  for(const claiming of [[0],[1],[0,1]]){
+   const d=modify(d=>{for(const i of [0,1])d.products[1].platforms[i]=record(['ios','macos'][i],'testing',{claims:claiming.includes(i)?['two-way-sync']:[],action:{audience:'Named reviewers'}});});
+   const policy=Object.fromEntries(Object.entries(digestsFor(d,pages,root)).map(([key,sha256])=>[key,{sha256,conditions:[...RECORD_CONDITIONS]}]));
+   checkApprovals(d,pages,{root,policy});const {'myram/sync-pair':pair,...rest}=policy;
+   assert.throws(()=>checkApprovals(d,pages,{root,policy:rest}),/No reviewed activation: myram\/sync-pair/);
+  }
+ });
  test('weakened, missing or time-limited approval conditions rejected',()=>{const {sha256}=relPolicy['runline/macos'];for(const conditions of [[],RECORD_CONDITIONS.slice(1),[...RECORD_CONDITIONS].reverse(),[...RECORD_CONDITIONS,'operator-whim'],SHOWCASE_CONDITIONS,'all'])assert.throws(()=>check(rel,{'runline/macos':{sha256,conditions}}),/conditions missing or weakened/);assert.throws(()=>check(rel,{'runline/macos':{sha256,expiresAt:'2027-01-01T00:00:00Z'}}),/Unexpected or missing fields/);assert.throws(()=>check(rel,{'runline/macos':{sha256,conditions:[...RECORD_CONDITIONS],expiresAt:'2027-01-01T00:00:00Z'}}),/Unexpected or missing fields/);});
  test('private repo, credential-bearing, malicious and wrong-platform links rejected even with matching approval',()=>{for(const url of ['https://github.com/example/Timerline/releases/download/v1/Timerline.dmg','https://user:pass@github.com/example/studio-releases/releases/download/v1/Timerline.dmg','https://evil.example/Timerline.dmg','javascript:alert(1)','https://github.com/example/studio-releases/releases/download/v1/Timerline.dmg?token=abc','https://play.google.com/store/apps/details?id=example.app']){const r={...release,action:{...release.action,url}};assert.throws(()=>check(setRecord(3,1,r),approve(setRecord(3,1,r))));}});
  test('Timerline and MyRAM reject direct installers even with exact approval',()=>{for(const [p,i,product,claim] of [[0,0,'timerline','named'],[1,1,'myram','notes']]){const r={...release,claims:[claim]};assert.throws(()=>check(setRecord(p,i,r),approve(setRecord(p,i,r))),/Official store distribution/);}});

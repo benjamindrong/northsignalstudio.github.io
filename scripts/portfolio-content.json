@@ -10,7 +10,18 @@
         },
         {
           "id": "ios",
-          "state": "planned"
+          "state": "public",
+          "version": "1.0",
+          "requirements": "Requires iOS or iPadOS 15.3 or later.",
+          "claims": [
+            "named",
+            "display"
+          ],
+          "media": "timerline-iphone-timers-demo",
+          "action": {
+            "url": "https://apps.apple.com/us/app/timerline/id6823256867",
+            "checksum": null
+          }
         },
         {
           "id": "android",
@@ -20,7 +31,7 @@
       "showcase": {
         "cover": "timerline-iphone-analog",
         "note": "Recorded on the app’s existing iPhone, Android and Mac builds. The desktop screenshot uses an earlier verified capture.",
-        "inventorySha256": "b7ebc078e3aa9a952a60525c8402f1f14ccfd1eb6e0b2d876852a4084fc4c066",
+        "inventorySha256": "4ecd11d71283ae29cd24e7d3ffecf9fdb0e27989da7e867843f2cbf4e2af196e",
         "assets": [
           {
             "id": "timerline-iphone-timers-demo",
@@ -290,11 +301,31 @@
       "platforms": [
         {
           "id": "ios",
-          "state": "planned"
+          "state": "testing",
+          "version": "1.0 (build 1)",
+          "requirements": "Requires iOS or iPadOS 17.0 or later.",
+          "claims": [
+            "notes",
+            "pins"
+          ],
+          "media": "myram-iphone-notes-demo",
+          "action": {
+            "audience": "Testing is by invitation only. A request does not guarantee access."
+          }
         },
         {
           "id": "macos",
-          "state": "planned"
+          "state": "testing",
+          "version": "1.0 (build 1)",
+          "requirements": "Requires macOS 14.0 or later.",
+          "claims": [
+            "notes",
+            "pins"
+          ],
+          "media": "myram-iphone-mac-sync-demo",
+          "action": {
+            "audience": "Testing is by invitation only. A request does not guarantee access."
+          }
         },
         {
           "id": "android",
@@ -304,7 +335,7 @@
       "showcase": {
         "cover": "myram-iphone-pinned-highlights",
         "note": "Real app interactions with fictional notes. The 34-second side-by-side capture shows text and pins crossing in both directions. Android synchronization is not demonstrated.",
-        "inventorySha256": "9ce389bb589b0d4dea7a1b4d340b9066a717823ddb078034f1413cabc5ebac6e",
+        "inventorySha256": "72c0bcd78c58a383ca93b5847897f2b4061ebb334747a8117d1095c4defa06fa",
         "assets": [
           {
             "id": "myram-iphone-mac-sync-demo",
