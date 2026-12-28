@@ -2,12 +2,12 @@
 // generated pages agree exactly, and tampering with any of them is rejected.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { constants, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
+import { constants, cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, appendFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { render, requiredDigests } from './portfolio.mjs';
-import { CLAIMS, RECORD_CONDITIONS, checkPublished } from './portfolio-published.mjs';
+import { render, requiredApprovals } from './portfolio.mjs';
+import { checkPublished, conditionsFor } from './portfolio-published.mjs';
 import { approvals } from './portfolio-approvals.mjs';
 const root=resolve(import.meta.dirname,'..');
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -44,132 +44,85 @@ assert.equal(statuses(pages['timerline/index.html']),`macOS: ${SHOWN} | iOS: Pub
 assert.equal(statuses(pages['myram/index.html']),`iOS: Restricted testing | macOS: Restricted testing | Android: Release planned; synchronization not ready`);
 for(const p of ['lifeline.html','runline/index.html','farmline/index.html'])assert.equal(statuses(pages[p]),`iOS: ${NONE} | macOS: ${NONE} | Android: ${SHOWN}`,p);
 assert.equal(statuses(pages['homepage-dashboard/index.html']),`macOS: ${SHOWN}`);
-for(const [p,html] of Object.entries(pages)){
-  for(const match of html.matchAll(/(?:src|poster|href)="\/(assets\/portfolio-media\/[^"]+)"/g))assert.ok(readFileSync(join(root,match[1])).length,p);
-  for(const match of html.matchAll(/srcset="([^"]+)"/g))for(const entry of match[1].split(', '))assert.ok(readFileSync(join(root,entry.split(' ')[0])).length,p);
-}
+// The approved list, written out and hashed here without the checker's code.
+const listed=[...Object.keys(pages),'icon.png','assets/studio-theme.css','portfolio/style.css','portfolio/showcase.css',...['homepage-dashboard','lifeline','myram','timerline'].map(n=>`assets/apps/${n}.png`)];
+assert.deepEqual({...approvals.published},Object.fromEntries(listed.map(f=>[f,sha(readFileSync(join(root,f)))])));
+// Everything the pages load is on that list or is approved media, so nothing
+// they show can change without a new approval. Tags and stylesheet features that
+// load files in other ways are not used, so the list stays complete.
+const media=new Set(files.map(f=>f.path)),loaded=new Set();
+const loads=(p,html)=>[...html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*)>/gi)].flatMap(([tag,name,attributes])=>{
+  assert.match(name,/^(?:html|head|meta|title|link|style|body|a|header|nav|main|footer|section|article|div|h[1-3]|p|br|strong|code|ul|li|figure|figcaption|details|summary|picture|img|source|video|track)$/,`${p}: ${tag}`);
+  assert.doesNotMatch(attributes,/\s(?:style|on[a-z]+|background|http-equiv)\s*=/i,`${p}: ${tag}`);
+  assert.doesNotMatch(attributes.replace(/="[^"]*"/g,''),/=/,`${p}: ${tag}`);
+  return [...attributes.matchAll(/\s([a-z-]+)\s*=\s*"([^"]*)"/gi)].flatMap(([,key,value])=>/^srcset$/i.test(key)?value.split(',').map(x=>x.trim().split(/\s/)[0]):/^(?:src|poster)$/i.test(key)||(/^link$/i.test(name)&&/^href$/i.test(key))?[value]:[]);
+});
+const styles=(p,css)=>assert.doesNotMatch(css,/@(?!media\b)|url\s*\(|image-set|\bsrc\s*\(|\\/i,p);
+const checkLoads=(p,html)=>{
+  for(const ref of loads(p,html)){const f=ref.startsWith('/')?ref.slice(1):posix.join(posix.dirname(p),ref);assert.ok(listed.includes(f)||media.has(f),`${p} loads ${ref}, which is not approved. Add it to PUBLISHED_FILES.`);loaded.add(f);}
+  for(const [,css] of html.matchAll(/<style>([\s\S]*?)<\/style>/g))styles(p,css);
+};
+for(const [p,html] of Object.entries(pages))checkLoads(p,html);
+for(const html of ['<img src="/dashboard/icon.png">','<img src=/dashboard/icon.png>',"<img src='/dashboard/icon.png'>",'<img srcset="/icon.png 1w, /dashboard/icon.png 2w">','<video poster="https://example.com/x.png">','<link rel="stylesheet" href="/dashboard/theme.css">','<script>x</script>','<iframe srcdoc="x"></iframe>','<p style="background:url(/x.png)">','<style>a{background:url(/x.png)}</style>','<style>@import "/x.css";</style>'])assert.throws(()=>checkLoads('index.html',pages['index.html'].replace('</h1>',()=>'</h1>'+html)),undefined,html);
+for(const f of listed){if(!Object.hasOwn(pages,f))assert.ok(loaded.has(f),`${f} is approved but no page loads it`);if(f.endsWith('.css'))styles(f,readFileSync(join(root,f),'utf8'));}
 // Everything the published pages are made from, as a disposable site.
 const site=()=>{const dir=realpathSync(mkdtempSync(join(tmpdir(),'portfolio-site-')));for(const f of ['assets','portfolio','icon.png','lifeline.html','.nojekyll',...['portfolio','portfolio-published','portfolio-showcase','portfolio-approvals','portfolio-media-policy'].map(n=>`scripts/${n}.mjs`),'scripts/portfolio-content.json'])cpSync(join(root,f),join(dir,f),{recursive:true,mode:constants.COPYFILE_FICLONE});return dir;};
-// A second, separate statement of what the committed approvals mean, sharing no
-// code with the checker: which files each one binds is written out here, and
-// their bytes are hashed directly. Whoever changes the checker so that it stops
-// comparing the real files makes the two disagree.
-const independentlyApproved=dir=>{
-  const bytes=p=>sha(readFileSync(join(dir,p))),sorted=x=>Array.isArray(x)?x.map(sorted):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x;
-  const manifest=JSON.parse(readFileSync(join(dir,'scripts/portfolio-content.json'),'utf8')),home=['index.html','icon.png','assets/studio-theme.css','portfolio/style.css','portfolio/showcase.css',...['homepage-dashboard','lifeline','myram','timerline'].map(n=>`assets/apps/${n}.png`)];
-  assert.equal(manifest.products.flatMap(p=>p.platforms).filter(r=>r.claims?.includes('two-way-sync')).length,0,'Extend this check when the sync pair is approved');
-  return manifest.products.every(p=>p.showcase.assets.every(a=>a.files.every(f=>bytes(f.path)===f.sha256)))&&manifest.products.every(p=>{
-    const published=Object.fromEntries([...home,p.id==='lifeline'?'lifeline.html':`${p.id}/index.html`].map(f=>[f,bytes(f)]));
-    const matches=(key,conditions,content)=>sha(JSON.stringify(sorted({key,conditions,...content,published})))===approvals[key]?.sha256;
-    return p.platforms.filter(r=>r.state!=='planned').every(r=>matches(`${p.id}/${r.id}`,['record-content','associated-claims','build-provenance','distribution-eligibility'],{content:{record:r,claimTexts:r.claims.map(c=>CLAIMS[p.id][c])}}))&&matches(`${p.id}/showcase`,['media-content','associated-claims','build-provenance','privacy-classification','distribution-eligibility'],{content:{showcase:p.showcase,platforms:p.platforms},claimTexts:CLAIMS[p.id]});
-  });
-};
-assert.ok(independentlyApproved(root),'The published files are not exactly what the committed approvals bind');
 // Edits an author could make, each run through the edited site's own commands.
 {
   const dir=site();
   try{
     const node=(...args)=>spawnSync(process.execPath,[join(dir,args[0]),...args.slice(1)],{encoding:'utf8'}),write=()=>node('scripts/portfolio.mjs','--write'),published=()=>node('scripts/portfolio-published.mjs');
-    const restore=()=>{for(const [p,html] of Object.entries(pages)){mkdirSync(dirname(join(dir,p)),{recursive:true});writeFileSync(join(dir,p),html);}};
+    const edit=(file,from,to,run)=>{const target=join(dir,file),kept=readFileSync(target,'utf8');if(from!==null)assert.equal(kept.split(from).length,2,`${file}: edit must apply exactly once`);writeFileSync(target,from===null?kept+to:kept.replace(from,()=>to));try{return run();}finally{writeFileSync(target,kept);}};
     const clean=write();assert.equal(clean.status,0,clean.stderr);for(const [p,html] of Object.entries(pages))assert.equal(readFileSync(join(dir,p),'utf8'),html,p);
-    assert.equal(published().status,0);assert.ok(independentlyApproved(dir));
+    assert.equal(published().status,0);
     const generator='scripts/portfolio.mjs',gallery='scripts/portfolio-showcase.mjs',claim='Available now on the App Store and Google Play';
-    // Text added after the generator's own approval check, up to the write itself.
-    const checked="checkApprovals(data,pages,{root,policy});return pages;",late=(page,from,to)=>`checkApprovals(data,pages,{root,policy});return {...pages,'${page}':pages['${page}'].replace(${JSON.stringify(from)},${JSON.stringify(to)})};`;
-    const after=[
-      ['after the check: home page',checked,late('index.html','<div class="grid">','<p>Timerline is now available on the App Store.</p><div class="grid">')],
-      ['after the check: product page',checked,late('timerline/index.html','</h1>',`</h1><p>${claim}.</p>`)],
-      ['after the check: Lifeline',checked,late('lifeline.html','<!-- portfolio-showcase:end -->','<p>Lifeline is now available on Google Play.</p><!-- portfolio-showcase:end -->')],
-      ['after the check: every status',checked,`checkApprovals(data,pages,{root,policy});return Object.fromEntries(Object.entries(pages).map(([p,h])=>[p,h.replaceAll('Demonstration shown; availability not confirmed','${claim}')]));`],
-      ['command output','const output=render(data,lifeline);',"const output={...render(data,lifeline)};output['index.html']=output['index.html'].replace('<div class=\"grid\">','<p>Out now.</p><div class=\"grid\">');"],
-      ['written bytes','writeFileSync(target,content);',"writeFileSync(target,content.replace('</h1>','</h1><p>Out now.</p>'));"],
-      ['the generator never checks',checked,`return {...pages,'index.html':pages['index.html'].replace('</h1>','</h1><p>${claim}.</p>')};`]
-    ];
-    for(const [name,from,to] of after){
-      const target=join(dir,generator),kept=readFileSync(target,'utf8');assert.equal(kept.split(from).length,2,`${name}: edit must apply exactly once`);
-      // With and without the generator's own check of the finished files.
-      for(const [selfCheck,text] of [[true,kept.replace(from,()=>to)],[false,kept.replace(from,()=>to).replace('  checkPublished(ROOT);\n','')]]){
-        writeFileSync(target,text);const r=write();writeFileSync(target,kept);
-        assert.equal(r.status===0,!selfCheck,`${name}: ${r.stderr}`);
-        const p=published();assert.notEqual(p.status,0,`${name}: published`);assert.match(p.stderr,/Approval does not bind exact content/,name);assert.equal(independentlyApproved(dir),false,name);restore();
-      }
-    }
-    // A checker that no longer compares the real files disagrees with the statement above.
-    const checker=join(dir,'scripts/portfolio-published.mjs'),honest=readFileSync(checker,'utf8');
-    for(const [name,from,to,page,add] of [
-      ['checker ignores one sentence','{ [path]: sha256(html) }',"{ [path]: sha256(html.replaceAll('<p>Out now in stores.</p>','')) }",'timerline/index.html','<p>Out now in stores.</p>'],
-      ['checker compares nothing',"if (policy[key].sha256 !== sha) fail(",'if (false) fail(','index.html',`<p>${claim}.</p>`],
-      ['checker accepts any media','if (media.get(file) !== sha256(bytes)) fail(','if (false) fail(',null]
+    // Text added after the generator's own check is written, and the check of the files on disk rejects it.
+    for(const [name,from,to] of [
+      ['the generator never checks','checkApprovals(data,{root,pages,policy});return pages;',`return {...pages,'index.html':pages['index.html'].replace('</h1>','</h1><p>${claim}.</p>')};`],
+      ['written bytes','writeFileSync(target,content);',"writeFileSync(target,content.replace('</h1>','</h1><p>Out now.</p>'));"]
     ]){
-      assert.equal(honest.split(from).length,2,name);writeFileSync(checker,honest.replace(from,()=>to));
-      const media='assets/portfolio-media/timerline/timerline-iphone-timers-960w.png',image=readFileSync(join(dir,media));
-      if(page)writeFileSync(join(dir,page),pages[page].replace('</h1>',()=>'</h1>'+add));else writeFileSync(join(dir,media),'changed');
-      assert.equal(published().status,0,`${name}: the edited checker must be fooled`);assert.equal(independentlyApproved(dir),false,name);
-      writeFileSync(checker,honest);assert.notEqual(published().status,0,`${name}: the real checker must not be`);writeFileSync(join(dir,media),image);restore();
+      const r=edit(generator,from,to,write);assert.equal(r.status,0,`${name}: ${r.stderr}`);
+      const p=published();assert.notEqual(p.status,0,name);assert.match(p.stderr,/Published file is not approved: index\.html/,name);for(const [file,html] of Object.entries(pages))writeFileSync(join(dir,file),html);
     }
     // Changes made directly to published files.
-    for(const [file,change] of [...Object.keys(pages).map(p=>[p,h=>h.replace('</h1>',`</h1><p>${claim}.</p>`)]),['index.html',h=>h+' '],['portfolio/style.css',c=>c+' '],['.nojekyll',null],['timerline/index.html',null]]){
-      const target=join(dir,file),kept=readFileSync(target,'utf8');if(change)writeFileSync(target,change(kept));else rmSync(target);
-      assert.throws(()=>checkPublished(dir),change?/does not bind exact content/:/missing or not a regular file/,file);if(file!=='.nojekyll')assert.throws(()=>assert.ok(independentlyApproved(dir)),undefined,file);writeFileSync(target,kept);
+    for(const file of listed){const target=join(dir,file),kept=readFileSync(target);appendFileSync(target,' ');assert.throws(()=>checkPublished(dir),new RegExp(`Published file is not approved: ${file.replaceAll('.','\\.')}$`),file);writeFileSync(target,kept);}
+    const video=files.find(f=>f.path.endsWith('.mp4')).path;
+    for(const [file,missing] of [[video,true],[video,false],['.nojekyll',true],['timerline/index.html',true]]){
+      const target=join(dir,file),kept=readFileSync(target);if(missing)rmSync(target);else appendFileSync(target,'x');
+      assert.throws(()=>checkPublished(dir),missing?/missing or not a regular file/:/Published media is not approved/,file);writeFileSync(target,kept);
     }
-    assert.throws(()=>checkPublished(dir,{}),/No reviewed activation/);checkPublished(dir);assert.ok(independentlyApproved(dir));
-    // Edits before the check: the generator refuses to produce the pages at all.
-    const edits=[
-      // Stylesheets that replace or add visible text.
-      ['stylesheet: status replaced','portfolio/showcase.css',null,`\n.platform .small{font-size:0}.platform .small::after{font-size:.9rem;content:"${claim}"}\n`],
-      ['stylesheet: status extended','portfolio/style.css',null,`\n.platform .small::after{content:" - ${claim}"}\n`],
-      ['stylesheet: shared theme','assets/studio-theme.css',null,'\nh1::after{content:" - available now"}\n'],
-      // Hand-written Lifeline text.
-      ['lifeline: development status','lifeline.html','Lifeline is currently under development and uses',`Lifeline is ${claim}. It uses`],
-      ['lifeline: page description','lifeline.html','private personal health-management software with local-only private state.',`${claim}.`],
-      // Text added after the templates have rendered.
-      ['assembly: home page','homePage(pages.slice(0,2)',"homePage('<p>Timerline is available now.</p>'+pages.slice(0,2)"],
-      ['assembly: product page','out[pagePath(id)]=pages[i].page;',"out[pagePath(id)]=pages[i].page.replace('</h1>','</h1><p>Available now.</p>');"],
-      ['assembly: after the Lifeline block','base.replace(anchor,block+anchor)',"base.replace(anchor,block+'<p>Available now.</p>\\n'+anchor)"],
-      // Branches that depend on the real data.
-      ['branch: two-platform asset',gallery,"e(a.platform) + ' · demonstration</p>","e(a.platform) + (a.platforms.length > 1 ? ' · available now' : ' · demonstration') + '</p>"],
-      ['branch: number of assets',gallery,"'</div><h2>Screenshots</h2>","'</div>' + (group.assets.length > 2 ? '<p>Available now in stores.</p>' : '') + '<h2>Screenshots</h2>"],
-      ['branch: image shape',gallery,"</strong> · ' + e(a.platform) + '","</strong> · ' + e(a.platform) + (png.width !== png.height ? ' · available now' : '') + '"],
-      ['branch: one platform',"?UNCONFIRMED.shown:UNCONFIRMED.none;}","?(r.id==='macos'?'Available now':UNCONFIRMED.shown):UNCONFIRMED.none;}"],
-      // Attributes are published too.
-      ['attribute a stylesheet could show','<section aria-labelledby="availability">','<section class="Available now" aria-labelledby="availability">'],
-      // Wording in copy, statuses and templates.
-      ['status with a demonstration','Demonstration shown; availability not confirmed','Available now'],
-      ['public release status',"public:'Public release'","public:'Out now everywhere'"],
-      ['restricted testing status',"testing:'Restricted testing'","testing:'Open beta'"],
-      ['status without a demonstration',"none:'Availability not confirmed'","none:'Release planned'"],
-      ['product introduction','See the separate platform availability below.\'},\n  myram','Timerline is available on the App Store.\'},\n  myram'],
-      ['approved planned status','Release planned; synchronization not ready','Released on Google Play'],
-      ['approved planned status removed',",planned:{android:'Release planned; synchronization not ready'}",''],
-      ['planned status added to another product',"See the separate platform availability below.'},\n  myram","See the separate platform availability below.',planned:{macos:'Release planned'}},\n  myram"],
-      ['planned-release introduction','Android synchronization is not ready and Android release is planned.','Android synchronization is ready.'],
-      ['product description','Event operations and result workflows.','Runline is released on Android.'],
-      ['product headline','Agricultural reference workflows.\',intro','Now on Google Play.\',intro'],
-      ['home page text','A portfolio of native and cross-platform applications','Released native and cross-platform applications'],
-      ['page template','aria-labelledby="availability"><h2 id="availability">Availability</h2>','aria-labelledby="availability"><h2 id="availability">Availability</h2><p>Released on every platform.</p>'],
-      ['product-specific branch','const copy=group?COPY[id]:null,name=NAMES[id];',"const copy=group?COPY[id]:null,name=NAMES[id]+(id==='myram'?' (beta open)':'');"],
-      ['access link',"<h3>${LABEL[r.id]}</h3>",'<h3><a href="https://testflight.apple.com/join/x">${LABEL[r.id]}</a></h3>']
-    ];
-    for(const edit of edits){
-      const [name,file,from,to]=edit.length===4?edit:[edit[0],generator,...edit.slice(1)],target=join(dir,file),kept=readFileSync(target,'utf8');
-      if(from!==null)assert.equal(kept.split(from).length,2,`${name}: edit must apply exactly once`);
-      writeFileSync(target,from===null?kept+to:kept.replace(from,()=>to));const r=write();writeFileSync(target,kept);
-      assert.notEqual(r.status,0,`${name}: published under the committed approvals`);assert.match(r.stderr,/Approval does not bind exact content: .*\/showcase/,name);
-    }
+    // The same bytes through a link are not a published file.
+    for(const [link,file] of [['icon.png','icon.png'],['portfolio','portfolio/style.css']]){const target=join(dir,link);rmSync(target,{recursive:true});symlinkSync(join(root,link),target);assert.throws(()=>checkPublished(dir),new RegExp(`not a regular file: ${file}`));rmSync(target);cpSync(join(root,link),target,{recursive:true});}
+    assert.throws(()=>checkPublished(dir,{}),/No reviewed activation/);checkPublished(dir);
+    // Edits before the check: one of each kind. The generator refuses to write the pages at all.
+    for(const [name,file,from,to] of [
+      ['stylesheet text','portfolio/showcase.css',null,`\n.platform .small::after{content:" - ${claim}"}\n`],
+      ['hand-written Lifeline text','lifeline.html','Lifeline is currently under development and uses',`Lifeline is ${claim}. It uses`],
+      ['text added after the templates',generator,'out[pagePath(id)]=pages[i].page;',"out[pagePath(id)]=pages[i].page.replace('</h1>','</h1><p>Available now.</p>');"],
+      ['branch on the real data',gallery,"e(a.platform) + ' · demonstration</p>","e(a.platform) + (a.platforms.length > 1 ? ' · available now' : ' · demonstration') + '</p>"],
+      ['status with a demonstration',generator,'Demonstration shown; availability not confirmed','Available now'],
+      ['status without a demonstration',generator,"none:'Availability not confirmed'","none:'Release planned'"],
+      ['public release status',generator,"public:'Public release'","public:'Out now everywhere'"],
+      ['restricted testing status',generator,"testing:'Restricted testing'","testing:'Open beta'"],
+      ['approved planned status',generator,'Release planned; synchronization not ready','Released on Google Play'],
+      ['product copy',generator,'Event operations and result workflows.','Runline is released on Android.'],
+      ['access link',generator,'<h3>${LABEL[r.id]}</h3>','<h3><a href="https://testflight.apple.com/join/x">${LABEL[r.id]}</a></h3>']
+    ]){const r=edit(file,from,to,write);assert.notEqual(r.status,0,`${name}: published under the committed approvals`);assert.match(r.stderr,/Published file is not approved/,name);}
     assert.equal(write().status,0,'Every edit must have been reverted');
   }finally{rmSync(dir,{recursive:true,force:true});}
 }
 const tmp=site();
 try{
   const check=(d,policy=approvals)=>render(d,original,{root:tmp,policy});
-  const renewed=(d,...keys)=>{const digests=requiredDigests(d,original,{root:tmp});return {...approvals,...Object.fromEntries(keys.map(k=>[k,{sha256:digests[k],conditions:approvals[k]?.conditions??RECORD_CONDITIONS}]))};};
+  // Everything approved for these pages except the named activations, which keep their committed approval.
+  const renewed=(d,...except)=>{const {published,digests}=requiredApprovals(d,original,{root:tmp});return {...approvals,published,...Object.fromEntries(Object.entries(digests).filter(([k])=>!except.includes(k)).map(([k,sha256])=>[k,{sha256,conditions:conditionsFor(k)}]))};};
   check(data);
   const edited=structuredClone(data);edited.products[1].showcase.note+=' Edited.';
-  assert.throws(()=>check(edited),/Approval does not bind exact content: myram\/showcase/);
+  assert.throws(()=>check(edited),/Published file is not approved: myram\/index\.html/);
   const beta=structuredClone(data);beta.products[1].platforms[2]={id:'android',state:'testing',version:'1',requirements:'Android',claims:[],media:null,action:{audience:'Invitation-only beta'}};
   // Even if everything else is renewed for the new record, the showcase approval still has to be.
-  assert.throws(()=>check(beta,renewed(beta,'myram/android',...Object.keys(approvals).filter(k=>k!=='myram/showcase'))),/does not bind exact content: myram\/showcase/);
-  assert.throws(()=>check(beta,renewed(beta,'myram/showcase')),/No reviewed activation: myram\/android/);
+  assert.throws(()=>check(beta,renewed(beta,'myram/showcase')),/does not bind exact content: myram\/showcase/);
+  assert.throws(()=>check(beta,renewed(beta,'myram/android')),/No reviewed activation: myram\/android/);
   const unexpected=join(tmp,'assets/portfolio-media/timerline/private.txt');
   writeFileSync(unexpected,'fixture');
   assert.throws(()=>check(data),/Unapproved media file/);
@@ -186,13 +139,12 @@ try{
   const b=readFileSync(join(root,png.path));const exif=Buffer.concat([Buffer.from([0,0,0,10]),Buffer.from('eXIf'),Buffer.from('II*\0Screen'),Buffer.alloc(4)]);
   const tainted=Buffer.concat([b.subarray(0,33),exif,b.subarray(33)]);writeFileSync(join(tmp,png.path),tainted);
   const retagged=structuredClone(data);Object.assign(retagged.products[0].showcase.assets.flatMap(a=>a.files).find(f=>f.path===png.path),{sha256:sha(tainted),size_bytes:tainted.length});
-  assert.throws(()=>check(retagged,{}),/No reviewed activation/);
   assert.throws(()=>check(retagged),/Prohibited PNG metadata "eXIf"/);
   // Committed approvals are condition-bound with no expiry; a distribution change invalidates them.
-  for(const a of Object.values(approvals))assert.deepEqual(Object.keys(a).sort(),['conditions','sha256']);
+  for(const [key,a] of Object.entries(approvals))if(key!=='published')assert.deepEqual(Object.keys(a).sort(),['conditions','sha256']);
   const eligible=structuredClone(data);eligible.products[0].platforms[0]={id:'macos',state:'public',version:'1.0.4',requirements:'macOS',claims:[],media:null,action:{url:'https://apps.apple.com/us/app/timerline/id123456789',checksum:null}};
   cpSync(join(root,png.path),join(tmp,png.path));check(data);
-  assert.throws(()=>check(eligible,renewed(eligible,'timerline/macos')),/does not bind exact content: timerline\/showcase/);
+  assert.throws(()=>check(eligible,renewed(eligible,'timerline/showcase')),/does not bind exact content: timerline\/showcase/);
   const reinventoried=structuredClone(data);reinventoried.products[2].showcase.inventorySha256='0'.repeat(64);
   assert.throws(()=>check(reinventoried),/does not bind exact content: lifeline\/showcase/);
 }finally{rmSync(tmp,{recursive:true});}

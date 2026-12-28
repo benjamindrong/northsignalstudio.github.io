@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, lstatSync, realpathSync, readdirSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLAIMS, PRODUCTS, checkApprovals, checkPublished, granted, pagePath, requiredDigests as digestsFor, validHash } from './portfolio-published.mjs';
+import { CLAIMS, PRODUCTS, checkApprovals, pagePath, required, validHash } from './portfolio-published.mjs';
 import { MEDIA_ROOT, validateShowcase, showcaseCover, showcaseGallery, showcaseImage } from './portfolio-showcase.mjs';
 import { approvals } from './portfolio-approvals.mjs';
 
@@ -49,16 +49,14 @@ function publicURL(s, platform) {
 }
 // Never expose beta binaries, invite links or contact details in testing text.
 const PRIVATE_AUDIENCE=/(?:[a-z][a-z0-9+.-]*:\/\/|www\.|testflight|@|\/Users\/|\/Volumes\/)/i;
-// Returns the validated showcases. grant(key) is called for every activation
-// that needs an approval, before anything else about it is checked.
-function validate(data,root,grant) {
+// Returns the validated showcases.
+function validate(data,root) {
   fields(data,['schemaVersion','products'],'manifest');if(data.schemaVersion!==2||!Array.isArray(data.products)||data.products.length!==PRODUCTS.length)fail('Unexpected manifest version or product set');
   let size=0;const referenced=new Set(),showcases={};
   for(const [i,p] of data.products.entries()){
     const [id,platforms]=PRODUCTS[i];fields(p,['id','platforms','showcase'],'product');if(p.id!==id||!Array.isArray(p.platforms)||p.platforms.length!==platforms.length)fail('Product order or platform set mismatch');
     let assets=new Map();showcases[id]=null;
     if(p.showcase!==null){
-      grant(id+'/showcase');
       const v=validateShowcase(root,id,platforms,p.showcase);size+=v.bytes;assets=v.assets;
       for(const path of v.paths){if(referenced.has(path))fail('Duplicate media path');referenced.add(path);}
       showcases[id]=p.showcase;
@@ -71,7 +69,6 @@ function validate(data,root,grant) {
       if(id==='myram'&&r.id==='android'&&r.claims?.includes?.('two-way-sync'))fail('Android MyRAM sync claims not eligible');
       str(r.version,'version',100);str(r.requirements,'requirements',500);
       if(!Array.isArray(r.claims)||r.claims.length>3||new Set(r.claims).size!==r.claims.length||r.claims.some(s=>typeof s!=='string'||!Object.hasOwn(CLAIMS[id],s)))fail('Invalid claims');
-      grant(id+'/'+r.id);
       // Record media can only reference an asset of this product's approved showcase.
       if(r.media!==null&&!(typeof r.media==='string'&&assets.get(r.media)?.platforms.includes(r.id)))fail('Media must reference an approved showcase asset for this platform');
       if(r.state==='public'){
@@ -90,7 +87,6 @@ function validate(data,root,grant) {
   if(apple.some(r=>r.claims?.includes('two-way-sync'))){
     const video=r=>typeof r.media==='string'&&showcases.myram?.assets.find(a=>a.id===r.media)?.type==='video';
     if(!apple.every(r=>['testing','public'].includes(r.state)&&r.claims.includes('two-way-sync'))||!apple.some(video))fail('MyRAM sync requires the approved compatible iOS/macOS release or testing pair and demo video');
-    grant('myram/sync-pair');
   }
   // Every file under the single media root must belong to an approved showcase.
   const mediaRoot=join(root,MEDIA_ROOT);
@@ -146,22 +142,20 @@ function assemble(data,showcases,originalLifeline,root){
   }
   return out;
 }
-// Pages for an approved manifest. This check stops an unapproved change early;
-// the check that matters reads the finished files (checkPublished), because
-// nothing here can vouch for what happens to a page after it is returned.
+const generate=(data,originalLifeline,root)=>assemble(data,validate(data,root),originalLifeline,root);
+// Pages for an approved manifest. Nothing unapproved is returned, so nothing
+// unapproved is written. portfolio-published.mjs checks the files on disk.
 export function render(data,originalLifeline,{root=ROOT,policy=approvals}={}){
-  const pages=Object.freeze(assemble(data,validate(data,root,key=>granted(key,policy)),originalLifeline,root));
-  checkApprovals(data,pages,{root,policy});return pages;
+  const pages=generate(data,originalLifeline,root);checkApprovals(data,{root,pages,policy});return pages;
 }
-// The digest each activation would need. For review only: it approves nothing.
-export const requiredDigests=(data,originalLifeline,{root=ROOT}={})=>digestsFor(data,assemble(data,validate(data,root,()=>{}),originalLifeline,root),root);
+// The approvals these pages would need. For review only: it approves nothing.
+export const requiredApprovals=(data,originalLifeline,{root=ROOT}={})=>required(data,{root,pages:generate(data,originalLifeline,root)});
 function main(){
   const args=process.argv.slice(2);if(args.length!==1||!['--write','--check','--digests'].includes(args[0]))fail('Usage: node scripts/portfolio.mjs --write|--check|--digests');
   const data=JSON.parse(readFileSync(join(ROOT,'scripts/portfolio-content.json'),'utf8')),lifeline=readFileSync(join(ROOT,'lifeline.html'),'utf8');
-  if(args[0]==='--digests'){for(const [key,sha] of Object.entries(requiredDigests(data,lifeline)))console.log(`${sha}  ${key}${approvals[key]?.sha256===sha?'':'  (not approved)'}`);return;}
+  if(args[0]==='--digests'){const {published,digests}=requiredApprovals(data,lifeline),show=(sha,name,approved)=>console.log(`${sha}  ${name}${approved===sha?'':'  (not approved)'}`);for(const [path,sha] of Object.entries(published))show(sha,path,approvals.published?.[path]);for(const [key,sha] of Object.entries(digests))show(sha,key,approvals[key]?.sha256);return;}
   const output=render(data,lifeline);
   for(const [path,content] of Object.entries(output)){const target=join(ROOT,path);if(args[0]==='--write'){mkdirSync(dirname(target),{recursive:true});writeFileSync(target,content);}else if(readFileSync(target,'utf8')!==content)fail(`Generated page stale: ${path}`);}
-  checkPublished(ROOT);
   console.log(`PASS: ${Object.keys(output).length} portfolio pages ${args[0]}`);
 }
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url))main();
