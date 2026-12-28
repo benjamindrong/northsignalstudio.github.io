@@ -14,6 +14,7 @@ import { existsSync, readFileSync, statSync, mkdtempSync, rmSync } from 'node:fs
 import { resolve, join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import { browserEnvironment, findChrome } from './chrome.mjs';
 import { render } from './portfolio.mjs';
 import { CATALOG_PATH, EvidenceRun, candidateIdentity, catalogScenarios, checkRunDir, formatAxTree, pageFile } from './portfolio-evidence.mjs';
 import { checkAccessibility, expectedAccessibility } from './portfolio-accessibility.mjs';
@@ -63,8 +64,7 @@ async function main() {
   const runDir = args[0];
   checkRunDir(runDir, catalog);
   const candidate = candidateIdentity(root);
-  const chrome = [process.env.PORTFOLIO_CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find(p => p && existsSync(p));
-  assert.ok(chrome, 'Installed Google Chrome not found; set PORTFOLIO_CHROME to its existing executable.');
+  const chrome = findChrome(), environment = browserEnvironment(chrome);
   for (const p of ['support.html', 'privacy.html', 'terms.html', 'dashboard/index.html', 'myhealth.html', 'lifeline/oauth/callback/index.html', 'lifeline/sandbox/oauth/callback/index.html', 'icon.png', 'timerline/play-review/index.html']) assert.ok(statSync(join(root, p)).isFile(), `Missing preserved path ${p}`);
   const expected = expectedAvailability();
   const accessible = Object.fromEntries(ROUTES.map(r => [r, expectedAccessibility(readFileSync(join(root, pageFile(r)), 'utf8'), pageFile(r))]));
@@ -99,7 +99,7 @@ async function main() {
     child.stdio[4].on('data', b => { buffer = Buffer.concat([buffer, b]); let index; while ((index = buffer.indexOf(0)) >= 0) { const raw = buffer.subarray(0, index); buffer = buffer.subarray(index + 1); if (!raw.length) continue; const msg = JSON.parse(raw.toString()); if (msg.id && pending.has(msg.id)) { const p = pending.get(msg.id); pending.delete(msg.id); clearTimeout(p.timer); msg.error ? p.reject(new Error(JSON.stringify(msg.error))) : p.resolve(msg.result); } } });
     const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => { const id = ++seq; const timer = setTimeout(() => { pending.delete(id); reject(new Error(`Browser command timeout: ${method}\n${browserError}`)); }, 15000); pending.set(id, { resolve, reject, timer }); child.stdio[3].write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + '\0'); });
     const version = await send('Browser.getVersion');
-    run = new EvidenceRun(runDir, catalog, { candidate, verifier: { commit: candidate.commit, source_sha256: sha(readFileSync(join(root, SOURCE))), catalog_sha256: sha(Buffer.from(JSON.stringify(catalog))) }, command: ['node', SOURCE, runDir], browser: { product: version.product, revision: version.revision, user_agent: version.userAgent, executable_sha256: sha(readFileSync(chrome)) } });
+    run = new EvidenceRun(runDir, catalog, { candidate, verifier: { commit: candidate.commit, source_sha256: sha(readFileSync(join(root, SOURCE))), catalog_sha256: sha(Buffer.from(JSON.stringify(catalog))) }, command: ['node', SOURCE, runDir], browser: { ...environment, product: version.product, revision: version.revision, user_agent: version.userAgent } });
     note(`Candidate ${candidate.commit} (tree ${candidate.tree}); ${version.product}; run ${run.id.runId}`);
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' }); const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const call = (method, params = {}) => send(method, params, sessionId);

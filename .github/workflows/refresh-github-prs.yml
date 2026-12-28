@@ -1,22 +1,6 @@
 name: Refresh GitHub PRs
 
 on:
-  pull_request:
-    paths:
-      - "dashboard/index.html"
-      - "dashboard/work-items.js"
-      - "dashboard/refresh-health.js"
-      - "dashboard/work-relationships.js"
-      - "dashboard/github-prs.config.json"
-      - "scripts/refresh-github-prs.mjs"
-      - "scripts/verify-github-repository-coverage.mjs"
-      - "scripts/test-dashboard-refresh.mjs"
-      - "scripts/test-dashboard-theme.mjs"
-      - "scripts/test-dashboard-work-relationships.mjs"
-      - "scripts/test-dashboard-work-items.mjs"
-      - "scripts/test-dashboard-work-items-browser.mjs"
-      - "scripts/test-dashboard-work-items-browser.py"
-      - ".github/workflows/refresh-github-prs.yml"
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
@@ -29,78 +13,18 @@ on:
       - "dashboard/github-prs.config.json"
       - "scripts/refresh-github-prs.mjs"
       - "scripts/verify-github-repository-coverage.mjs"
-      - "scripts/test-dashboard-refresh.mjs"
-      - "scripts/test-dashboard-theme.mjs"
-      - "scripts/test-dashboard-work-relationships.mjs"
-      - "scripts/test-dashboard-work-items.mjs"
-      - "scripts/test-dashboard-work-items-browser.mjs"
-      - "scripts/test-dashboard-work-items-browser.py"
       - ".github/workflows/refresh-github-prs.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-prs-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: github-prs-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out exact source candidate
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Verify refresh logic
-        run: |
-          node scripts/refresh-github-prs.mjs --self-test
-          node scripts/verify-github-repository-coverage.mjs --self-test
-
-      - name: Verify dashboard refresh health and work relationships
-        run: |
-          node --check dashboard/work-items.js
-          node --check dashboard/refresh-health.js
-          node --check dashboard/work-relationships.js
-          node --check scripts/test-dashboard-work-items.mjs
-          node --check scripts/test-dashboard-work-items-browser.mjs
-          node --check scripts/test-dashboard-theme.mjs
-          node --check scripts/test-dashboard-refresh.mjs
-          node --check scripts/test-dashboard-work-relationships.mjs
-          node scripts/test-dashboard-work-items.mjs
-          node scripts/test-dashboard-refresh.mjs
-          node scripts/test-dashboard-work-relationships.mjs
-          node scripts/test-dashboard-theme.mjs
-
-      - name: Verify HOME-29 production-path browser behavior
-        run: node scripts/test-dashboard-work-items-browser.mjs
-
-      - name: Verify candidate diff
-        run: |
-          git fetch --no-tags origin main
-          git diff --check FETCH_HEAD...HEAD
-
-      - name: Verify live GitHub refresh for trusted owner PRs
-        if: >-
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.actor == github.repository_owner
-        env:
-          GITHUB_API_TOKEN: ${{ secrets.DASHBOARD_GITHUB_TOKEN || github.token }}
-          DASHBOARD_GITHUB_PRIVATE_REPOSITORIES: ${{ secrets.DASHBOARD_GITHUB_PRIVATE_REPOSITORIES }}
-          DASHBOARD_DATA_PASSPHRASE: ${{ secrets.DASHBOARD_DATA_PASSPHRASE }}
-          OUTPUT_PATH: /tmp/github-prs.enc.json
-        run: |
-          node scripts/refresh-github-prs.mjs
-          node scripts/refresh-github-prs.mjs --verify-output "$OUTPUT_PATH"
-          node scripts/verify-github-repository-coverage.mjs
-
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: verify
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-latest

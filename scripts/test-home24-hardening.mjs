@@ -214,7 +214,7 @@ assert.ok(workflowSource.includes('owned_path=dashboard/jira-flight-control.enc.
   'generic Jira publication must still own its original encrypted artifact');
 assert.ok(workflowSource.includes('sibling_path=dashboard/github-prs.enc.json'),
   'generic Jira publication must preserve the GitHub sibling snapshot');
-assert.ok(workflowSource.includes('python3 -m http.server 8000 --bind 127.0.0.1'),
+assert.ok(fs.readFileSync('scripts/test-native-benchmark-review-browser.mjs', 'utf8').includes("server.listen(0, '127.0.0.1', ok)"),
   'native browser fixtures must bind to loopback');
 const rejected = findings.filter(finding => !finding.allowed);
 assert.deepEqual(rejected, [],
