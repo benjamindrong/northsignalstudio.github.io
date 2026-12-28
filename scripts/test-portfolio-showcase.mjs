@@ -20,7 +20,8 @@ for(const [p,html] of Object.entries(pages)){
   assert.doesNotMatch(html,/Request Beta Access|TestFlight|Private beta|release pending|release not confirmed/i,p);
 }
 // Exactly these pages carry an availability claim or access action, each from an approved record.
-const access=html=>[...html.matchAll(/<a href="([^"]+)">((?:View on|Request|Watch|Download) [^<]+)<\/a>/g)].map(m=>`${m[2]} -> ${m[1]}`);
+const access=html=>[...html.matchAll(/<a\s([^>]*)>([\s\S]*?)<\/a>/g)].map(m=>[m[2].replace(/<[^>]*>/g,'').trim(),/(?:^|\s)href="([^"]*)"/.exec(m[1])?.[1]]).filter(([label])=>/^(?:View on|Request|Watch|Download)\b/i.test(label)).map(([label,href])=>`${label} -> ${href}`);
+for(const link of ['<a class="details" href="/x">View on App Store</a>','<a href="/x" class="details">View on App Store</a>','<a href="/x"><strong>View on App Store</strong></a>'])assert.deepEqual(access(link),['View on App Store -> /x'],link);
 const TEST_ACCESS='mailto:northsignalstudio@proton.me?subject=North%20Signal%20Studio%20test%20access';
 const ACCESS={'timerline/index.html':['View on App Store -> https://apps.apple.com/us/app/timerline/id6823256867','Watch iOS demo -> #timerline-iphone-timers-demo'],
   'myram/index.html':[`Request iOS test access -> ${TEST_ACCESS}`,'Watch iOS demo -> #myram-iphone-notes-demo',`Request macOS test access -> ${TEST_ACCESS}`,'Watch macOS demo -> #myram-iphone-mac-sync-demo']};
