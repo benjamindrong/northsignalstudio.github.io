@@ -9,7 +9,7 @@
 // CLI: node scripts/portfolio-published.mjs   checks the files in this checkout
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, join, posix, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { approvals } from './portfolio-approvals.mjs';
 
@@ -39,7 +39,7 @@ export const pagePath = id => id === 'lifeline' ? 'lifeline.html' : `${id}/index
 export const PAGES = Object.freeze(['index.html', ...PRODUCTS.map(([id]) => pagePath(id))]);
 // Every file the approvals cover, apart from showcase media, whose hashes are in
 // the manifest. A page that starts loading another file needs it added here:
-// until then nothing can be approved, generated or published (checkLoads).
+// until then nothing can be approved, generated or published.
 export const PUBLISHED_FILES = Object.freeze([...PAGES, 'icon.png', 'assets/studio-theme.css', 'portfolio/style.css', 'portfolio/showcase.css', ...['homepage-dashboard', 'lifeline', 'myram', 'timerline'].map(n => `assets/apps/${n}.png`)]);
 
 function canonical(x) {
@@ -83,39 +83,60 @@ function siteFile(root, path) {
 // and every file they load must be on the list or be approved media. Anything
 // else is rejected, not ignored, so a new way to load a file cannot go unnoticed.
 // Add to these lists only with a rule for any file the addition can load.
-const TAGS = 'html head meta title link body a header nav main footer section article div h1 h2 h3 p br strong code ul li figure figcaption details summary picture img source video track'.split(' ');
-const ATTRIBUTES = 'lang charset name content rel type href class id aria-label aria-labelledby src srcset sizes alt width height loading decoding controls playsinline preload poster kind srclang label default'.split(' ');
+const TAGS = {
+  html: ['lang'], head: [], meta: ['charset', 'name', 'content'], title: [], link: ['rel', 'type', 'href'], style: [], body: [],
+  a: ['class', 'href', 'aria-label'], header: [], nav: ['aria-label'], main: ['id', 'class'], footer: [], section: ['id', 'class', 'aria-labelledby'], article: ['class'], div: ['class'],
+  h1: [], h2: ['id'], h3: [], p: ['class'], br: [], strong: [], code: [], ul: [], li: [], figure: ['class', 'id'], figcaption: [], details: [], summary: [],
+  picture: [], img: ['src', 'alt', 'width', 'height', 'loading', 'decoding'], source: ['type', 'src', 'srcset', 'sizes'],
+  video: ['controls', 'playsinline', 'preload', 'width', 'height', 'poster', 'aria-label'], track: ['kind', 'src', 'srclang', 'label', 'default']
+};
+const VALUES = { 'meta charset': /^utf-8$/i, 'meta name': /^(?:viewport|description)$/, 'link rel': /^(?:stylesheet|icon)$/, 'a href': /^(?:https:\/\/|mailto:|[^:]*$)/ };
+const LOADS = ['link href', 'img src', 'source src', 'track src', 'video poster'];
 const CSS_FUNCTIONS = ['var', 'clamp', 'min', 'minmax', 'repeat', 'not'];
+// One token at the current position: text, a generated-block marker, or a tag.
+const TOKEN = /[^<>]+|<!-- portfolio-showcase:(?:start|end) -->|<(\/?)([a-z][a-z0-9]*)((?:\s+[a-z-]+(?:="[^"<>]*")?)*)\s*>/y;
+
+function plainText(bytes, where) {
+  const text = bytes.toString('utf8');
+  // Nothing may depend on a browser guessing or switching the encoding. Bytes that
+  // are not UTF-8 decode to U+FFFD, so rejecting it rejects them.
+  if (/[\u0000-\u0008\u000b-\u001f\u007f\ufeff\ufffd]/.test(text)) fail(`Published file is not plain UTF-8 text: ${where}`);
+  return text;
+}
 function checkStyles(css, where) {
   if (css.includes('\\')) fail(`Stylesheet feature is not allowed: escape in ${where}`);
   for (const [at] of css.matchAll(/@[^\s({;]*/g)) if (at !== '@media') fail(`Stylesheet feature is not allowed: ${at} in ${where}`);
   for (const [, at, name] of css.matchAll(/(@?)([\w\u0080-\uffff-]*)\(/g)) if (name && !(at ? name === 'media' : CSS_FUNCTIONS.includes(name))) fail(`Stylesheet feature is not allowed: ${name}() in ${where}`);
 }
-function checkLoads(path, html, approved) {
-  const reject = what => fail(`Page content is not allowed: ${what} in ${path}`);
-  const load = ref => { if (!approved.has(ref.startsWith('/') ? ref.slice(1) : posix.join(posix.dirname(path), ref))) reject(`${JSON.stringify(ref)} is not an approved file`); };
-  const rest = html.replace(/^<!doctype html>/i, '').replace(/<!-- portfolio-showcase:(?:start|end) -->/g, '')
-    .replace(/<style>([^<]*)<\/style>/g, (_, css) => { checkStyles(css, path); return ''; })
-    .replace(/<\/?([a-z][a-z0-9]*)((?:\s+[a-z-]+(?:="[^"<>]*")?)*)\s*>/g, (token, tag, attributes) => {
-      if (!TAGS.includes(tag)) reject(token);
-      for (const [, name, value = ''] of attributes.matchAll(/([a-z-]+)(?:="([^"]*)")?/g)) {
-        if (!ATTRIBUTES.includes(name)) reject(token);
-        if (name === 'src' || name === 'poster' || (name === 'href' && tag === 'link')) load(value);
-        if (name === 'srcset') for (const entry of value.split(',')) load(entry.trim().split(/\s/)[0]);
-        if (name === 'href' && tag === 'a' && !/^(?:https:\/\/|mailto:|[^:&]*$)/.test(value)) reject(token);
-        if (name === 'charset' && !/^utf-8$/i.test(value)) reject(token);
-      }
-      // Only .css files are read as stylesheets, so nothing else may be linked as one.
-      if (tag === 'link' && /stylesheet/i.test(token) && !/\shref="[^"]*\.css"/.test(token)) reject(token);
-      return '';
-    });
-  const left = /[<>].{0,40}/.exec(rest); if (left) reject(JSON.stringify(left[0]));
-}
-function plainText(bytes, where) {
-  const text = bytes.toString('utf8');
-  // Nothing may depend on a browser guessing or switching the encoding.
-  if (/[\u0000-\u0008\u000b-\u001f\u007f\ufeff\ufffd]/.test(text)) fail(`Published file is not plain UTF-8 text: ${where}`);
-  return text;
+// The paths of all files a page loads.
+function references(path, html) {
+  const refs = [], reject = what => fail(`Page content is not allowed: ${what} in ${path}`);
+  let at = /^<!doctype html>/i.exec(html)?.[0].length ?? 0;
+  while (at < html.length) {
+    TOKEN.lastIndex = at;
+    const m = TOKEN.exec(html);
+    if (!m) reject(JSON.stringify(html.slice(at, at + 40)));
+    at = TOKEN.lastIndex;
+    const [token, closing, tag, attributes] = m;
+    for (const [entity] of token.matchAll(/&[^\s&;]*;?/g)) if (entity !== '&' && !/^&(?:amp|lt|gt|quot|#39);$/.test(entity)) reject(entity);
+    if (!tag) continue;
+    if (!Object.hasOwn(TAGS, tag) || (closing && attributes.trim())) reject(token);
+    const seen = new Set();
+    for (const [, name, value = ''] of attributes.matchAll(/([a-z-]+)(?:="([^"]*)")?/g)) {
+      const key = `${tag} ${name}`;
+      if (!TAGS[tag].includes(name) || seen.has(name) || (VALUES[key] && !VALUES[key].test(value))) reject(token);
+      seen.add(name);
+      if (LOADS.includes(key)) refs.push(value);
+      if (key === 'source srcset') refs.push(...value.split(', ').map(x => /^(\S+) \d+w$/.exec(x)?.[1] ?? reject(token)));
+    }
+    // Only .css files are read as stylesheets below, so nothing else may be linked as one.
+    if (tag === 'link' && token.includes('rel="stylesheet"') && !/\shref="[^"]*\.css"/.test(token)) reject(token);
+    if (tag === 'style' && !closing) { const end = html.indexOf('</style>', at); if (end < 0 || html.slice(at, end).includes('<')) reject('<style>'); checkStyles(html.slice(at, end), path); at = end; }
+  }
+  return refs.map(ref => {
+    if (!/^\/?[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$/.test(ref)) reject(`file address ${JSON.stringify(ref)}`);
+    return ref.startsWith('/') ? ref.slice(1) : join(dirname(path), ref);
+  });
 }
 // What has to be approved: the hash of every published file and the digest of
 // every activation, each bound to all of those files. `pages` holds pages that
@@ -124,7 +145,7 @@ export function required(data, { root = ROOT, pages = {} } = {}) {
   const approved = new Set([...PUBLISHED_FILES, ...data.products.flatMap(p => p.showcase?.assets.flatMap(a => a.files.map(f => f.path)) ?? [])]);
   const published = Object.fromEntries(PUBLISHED_FILES.map(path => {
     const bytes = pages[path] ?? siteFile(root, path);
-    if (path.endsWith('.html')) checkLoads(path, plainText(bytes, path), approved);
+    if (path.endsWith('.html')) for (const file of references(path, plainText(bytes, path))) if (!approved.has(file)) fail(`Page loads a file that is not approved: ${file} in ${path}`);
     if (path.endsWith('.css')) checkStyles(plainText(bytes, path), path);
     return [path, sha256(bytes)];
   }));
