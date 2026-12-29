@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { render, requiredApprovals } from './portfolio.mjs';
-import { CLAIMS, PUBLISHED_FILES, SHOWCASE_CONDITIONS, RECORD_CONDITIONS, checkApprovals, conditionsFor, required } from './portfolio-published.mjs';
+import { CLAIMS, PAGES, PUBLISHED_FILES, SHOWCASE_CONDITIONS, RECORD_CONDITIONS, checkApprovals, checkPublished, conditionsFor, required } from './portfolio-published.mjs';
 import { checkMediaMetadata } from './portfolio-media-policy.mjs';
 const initial=JSON.parse(readFileSync(new URL('./portfolio-content.json',import.meta.url),'utf8'));
 const fixture={schemaVersion:2,products:initial.products.map(p=>({id:p.id,platforms:p.platforms.map(r=>({id:r.id,state:'planned'})),showcase:null}))};
@@ -107,14 +107,38 @@ try{
   const d=withShowcase(showcase(),d=>{d.products[3].platforms[1]=release;}),policy=approve(d),pages=render(d,base,{root,policy});
   assert.deepEqual(Object.keys(policy).sort(),['published','runline/macos','timerline/showcase']);
   for(const file of PUBLISHED_FILES){
-   const changed={...pages,[file]:Buffer.from('changed')};
+   const page=PAGES.includes(file),changed=page?{...pages,[file]:'changed'}:pages,kept=page?null:readFileSync(join(root,file));if(!page)write(file,'changed');
    assert.throws(()=>checkApprovals(d,{root,pages:changed,policy}),new RegExp(`Published file is not approved: ${file.replaceAll('.','\\.')}$`),file);
    // Approving the file alone is not enough: each activation has to be approved again.
    const {published,digests}=required(d,{root,pages:changed});
    assert.throws(()=>checkApprovals(d,{root,pages:changed,policy:{...policy,published}}),/does not bind exact content/,file);
    for(const key of Object.keys(digests))assert.notEqual(digests[key],policy[key].sha256,`${file} ${key}`);
+   if(!page)write(file,kept);
   }
   const kept=readFileSync(join(root,'icon.png'));rmSync(join(root,'icon.png'));assert.throws(()=>check(d,policy),/missing or not a regular file: icon\.png/);write('icon.png',kept);check(d,policy);
+ });
+ // Approved copies of every page are on disk here, so a missing page cannot pass by being read from there.
+ test('generated pages must be exactly the published pages',()=>{
+  const d=withShowcase(showcase()),policy=approve(d),pages=render(d,base,{root,policy}),run=pages=>[()=>checkApprovals(d,{root,pages,policy}),()=>required(d,{root,pages})];
+  for(const [path,html] of Object.entries(pages))write(path,html);
+  for(const f of [...run(pages),...run(undefined)])f();
+  for(const f of run({}))assert.throws(f,/Unexpected or missing published page/);
+  for(const extra of ['unreviewed/index.html','dashboard/index.html','icon.png','timerline-ios-privacy.html'])for(const f of run({...pages,[extra]:pages['index.html']}))assert.throws(f,/Unexpected or missing published page/,extra);
+  for(const path of PAGES){
+   const {[path]:gone,...rest}=pages;
+   for(const f of [...run(rest),...run({...rest,[`renamed/${path}`]:gone})])assert.throws(f,/Unexpected or missing published page/,path);
+   for(const f of run({...pages,[path]:undefined}))assert.throws(f,undefined,path);
+  }
+  // Media is hashed whichever check is called.
+  const media=d.products[0].showcase.assets[0].files[0].path;write(media,'changed');
+  for(const f of run(pages))assert.throws(f,/Published media is not approved/);write(media,files.png);
+ });
+ test('published pages that no activation covers are rejected',()=>{
+  rmSync(join(root,'assets/portfolio-media'),{recursive:true});
+  const policy=approve(fixture);for(const [path,html] of Object.entries(render(fixture,base,{root,policy})))write(path,html);
+  write('.nojekyll','');write('scripts/portfolio-content.json',JSON.stringify(fixture));
+  assert.throws(()=>checkPublished(root,policy),/No approval covers the published pages/);
+  write('scripts/portfolio-content.json',JSON.stringify(rel));for(const [path,html] of Object.entries(render(rel,base,{root,policy:relPolicy})))write(path,html);checkPublished(root,relPolicy);
  });
  // Chrome loads a file, runs code or leaves the page for nearly all of these.
  test('page and stylesheet features outside the allowed list are rejected',()=>{

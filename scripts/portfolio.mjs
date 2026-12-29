@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, lstatSync, realpathSync, readdirSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLAIMS, PRODUCTS, checkApprovals, pagePath, required, validHash } from './portfolio-published.mjs';
+import { CLAIMS, PRODUCTS, checkApprovals, checkPublished, pagePath, required, validHash } from './portfolio-published.mjs';
 import { MEDIA_ROOT, validateShowcase, showcaseCover, showcaseGallery, showcaseImage } from './portfolio-showcase.mjs';
 import { approvals } from './portfolio-approvals.mjs';
 
@@ -143,10 +143,11 @@ function assemble(data,showcases,originalLifeline,root){
   return out;
 }
 const generate=(data,originalLifeline,root)=>assemble(data,validate(data,root),originalLifeline,root);
-// Pages for an approved manifest. Nothing unapproved is returned, so nothing
-// unapproved is written. portfolio-published.mjs checks the files on disk.
+// Pages for an approved manifest. This stops an unapproved change before it is
+// written. The finished files are checked again on disk (checkPublished), because
+// nothing here can vouch for what happens to a page after it is returned.
 export function render(data,originalLifeline,{root=ROOT,policy=approvals}={}){
-  const pages=generate(data,originalLifeline,root);checkApprovals(data,{root,pages,policy});return pages;
+  const pages=Object.freeze(generate(data,originalLifeline,root));checkApprovals(data,{root,pages,policy});return pages;
 }
 // The approvals these pages would need. For review only: it approves nothing.
 export const requiredApprovals=(data,originalLifeline,{root=ROOT}={})=>required(data,{root,pages:generate(data,originalLifeline,root)});
@@ -156,6 +157,7 @@ function main(){
   if(args[0]==='--digests'){const {published,digests}=requiredApprovals(data,lifeline),show=(sha,name,approved)=>console.log(`${sha}  ${name}${approved===sha?'':'  (not approved)'}`);for(const [path,sha] of Object.entries(published))show(sha,path,approvals.published?.[path]);for(const [key,sha] of Object.entries(digests))show(sha,key,approvals[key]?.sha256);return;}
   const output=render(data,lifeline);
   for(const [path,content] of Object.entries(output)){const target=join(ROOT,path);if(args[0]==='--write'){mkdirSync(dirname(target),{recursive:true});writeFileSync(target,content);}else if(readFileSync(target,'utf8')!==content)fail(`Generated page stale: ${path}`);}
+  checkPublished(ROOT);
   console.log(`PASS: ${Object.keys(output).length} portfolio pages ${args[0]}`);
 }
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url))main();

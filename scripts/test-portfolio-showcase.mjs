@@ -14,6 +14,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 const data=JSON.parse(readFileSync(join(root,'scripts/portfolio-content.json'),'utf8'));
 const original=readFileSync(join(root,'lifeline.html'),'utf8');
 const pages=render(data,original,{root});
+assert.ok(Object.isFrozen(pages));
 for(const [p,html] of Object.entries(pages)){
   assert.equal(html,readFileSync(join(root,p),'utf8'),p+' generated identity');
   assert.doesNotMatch(html,/Private portfolio preview|post-recording|review-media\/|Download .* installer|View on Google Play/);
@@ -58,13 +59,17 @@ const site=()=>{const dir=realpathSync(mkdtempSync(join(tmpdir(),'portfolio-site
     const clean=write();assert.equal(clean.status,0,clean.stderr);for(const [p,html] of Object.entries(pages))assert.equal(readFileSync(join(dir,p),'utf8'),html,p);
     assert.equal(published().status,0);
     const generator='scripts/portfolio.mjs',gallery='scripts/portfolio-showcase.mjs',claim='Available now on the App Store and Google Play';
-    // Text added after the generator's own check is written, and the check of the files on disk rejects it.
+    // Text added after the generator's first check: its check of the finished files refuses it, and so does
+    // the separate check when the generator's own is removed.
     for(const [name,from,to] of [
       ['the generator never checks','checkApprovals(data,{root,pages,policy});return pages;',`return {...pages,'index.html':pages['index.html'].replace('</h1>','</h1><p>${claim}.</p>')};`],
       ['written bytes','writeFileSync(target,content);',"writeFileSync(target,content.replace('</h1>','</h1><p>Out now.</p>'));"]
     ]){
-      const r=edit(generator,from,to,write);assert.equal(r.status,0,`${name}: ${r.stderr}`);
-      const p=published();assert.notEqual(p.status,0,name);assert.match(p.stderr,/Published file is not approved: index\.html/,name);for(const [file,html] of Object.entries(pages))writeFileSync(join(dir,file),html);
+      for(const selfCheck of [true,false]){
+        const run=()=>edit(generator,from,to,write),r=selfCheck?run():edit(generator,'  checkPublished(ROOT);\n','',run);
+        assert.equal(r.status===0,!selfCheck,`${name}: ${r.stderr}`);if(selfCheck)assert.match(r.stderr,/Published file is not approved: index\.html/,name);
+        const p=published();assert.notEqual(p.status,0,name);assert.match(p.stderr,/Published file is not approved: index\.html/,name);for(const [file,html] of Object.entries(pages))writeFileSync(join(dir,file),html);
+      }
     }
     // Changes made directly to published files.
     for(const file of listed){const target=join(dir,file),kept=readFileSync(target);appendFileSync(target,' ');assert.throws(()=>checkPublished(dir),new RegExp(`Published file is not approved: ${file.replaceAll('.','\\.')}$`),file);writeFileSync(target,kept);}
@@ -73,6 +78,8 @@ const site=()=>{const dir=realpathSync(mkdtempSync(join(tmpdir(),'portfolio-site
       const target=join(dir,file),kept=readFileSync(target);if(missing)rmSync(target);else appendFileSync(target,'x');
       assert.throws(()=>checkPublished(dir),missing?/missing or not a regular file/:/Published media is not approved/,file);writeFileSync(target,kept);
     }
+    // --check covers the finished files too, not only the pages it compares.
+    {const target=join(dir,'.nojekyll'),kept=readFileSync(target);rmSync(target);const r=node('scripts/portfolio.mjs','--check');assert.notEqual(r.status,0);assert.match(r.stderr,/missing or not a regular file: \.nojekyll/);writeFileSync(target,kept);assert.equal(node('scripts/portfolio.mjs','--check').status,0);}
     // The same bytes through a link are not a published file.
     for(const [link,file] of [['icon.png','icon.png'],['portfolio','portfolio/style.css']]){const target=join(dir,link);rmSync(target,{recursive:true});symlinkSync(join(root,link),target);assert.throws(()=>checkPublished(dir),new RegExp(`not a regular file: ${file}`));rmSync(target);cpSync(join(root,link),target,{recursive:true});}
     assert.throws(()=>checkPublished(dir,{}),/No reviewed activation/);checkPublished(dir);

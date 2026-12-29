@@ -139,12 +139,17 @@ function references(path, html) {
   });
 }
 // What has to be approved: the hash of every published file and the digest of
-// every activation, each bound to all of those files. `pages` holds pages that
-// are not written yet; everything else is read from disk.
-export function required(data, { root = ROOT, pages = {} } = {}) {
-  const approved = new Set([...PUBLISHED_FILES, ...data.products.flatMap(p => p.showcase?.assets.flatMap(a => a.files.map(f => f.path)) ?? [])]);
+// every activation, each bound to all of those files. `pages` holds generated
+// pages that are not written yet, and must be exactly the published pages: one
+// that is missing is never read from disk instead. Without `pages`, and for every
+// other file, the files on disk are used.
+export function required(data, { root = ROOT, pages } = {}) {
+  if (pages !== undefined && Object.keys(pages).sort().join('|') !== [...PAGES].sort().join('|')) fail('Unexpected or missing published page');
+  const media = data.products.flatMap(p => p.showcase?.assets.flatMap(a => a.files) ?? []);
+  for (const f of media) if (sha256(siteFile(root, f.path)) !== f.sha256) fail(`Published media is not approved: ${f.path}`);
+  const approved = new Set([...PUBLISHED_FILES, ...media.map(f => f.path)]);
   const published = Object.fromEntries(PUBLISHED_FILES.map(path => {
-    const bytes = pages[path] ?? siteFile(root, path);
+    const bytes = pages && PAGES.includes(path) ? pages[path] : siteFile(root, path);
     if (path.endsWith('.html')) for (const file of references(path, plainText(bytes, path))) if (!approved.has(file)) fail(`Page loads a file that is not approved: ${file} in ${path}`);
     if (path.endsWith('.css')) checkStyles(plainText(bytes, path), path);
     return [path, sha256(bytes)];
@@ -152,7 +157,7 @@ export function required(data, { root = ROOT, pages = {} } = {}) {
   const digests = Object.fromEntries(activations(data).map(([key, content]) => [key, digest({ key, conditions: conditionsFor(key), content, claimTexts: CLAIMS[key.split('/')[0]], published })]));
   return { published, digests };
 }
-export function checkApprovals(data, { root = ROOT, pages = {}, policy = approvals } = {}) {
+export function checkApprovals(data, { root = ROOT, pages, policy = approvals } = {}) {
   const { published, digests } = required(data, { root, pages });
   for (const key of Object.keys(digests)) {
     if (!Object.hasOwn(policy, key)) fail(`No reviewed activation: ${key}`);
@@ -169,8 +174,9 @@ export function checkPublished(root = ROOT, policy = approvals) {
   // Without this marker GitHub Pages would build the site and could replace files.
   siteFile(root, '.nojekyll');
   const data = JSON.parse(siteFile(root, 'scripts/portfolio-content.json').toString('utf8'));
-  for (const f of data.products.flatMap(p => p.showcase?.assets.flatMap(a => a.files) ?? [])) if (sha256(siteFile(root, f.path)) !== f.sha256) fail(`Published media is not approved: ${f.path}`);
-  return checkApprovals(data, { root, policy });
+  const digests = checkApprovals(data, { root, policy });
+  if (!Object.keys(digests).length) fail('No approval covers the published pages');
+  return digests;
 }
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.length > 2) fail('Usage: node scripts/portfolio-published.mjs');
