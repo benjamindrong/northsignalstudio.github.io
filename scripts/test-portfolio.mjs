@@ -57,6 +57,17 @@ try{
   for(const page of ['index.html','runline/index.html'])assert.notEqual(own({...pages,[page]:pages[page].replace('</h1>','</h1><p>Edited.</p>')}),approved,page);
   assert.equal(own(pages),approved);
  });
+ // The pages stay the same here, so only the claim texts can invalidate the approval.
+ test('a showcase approval binds every claim text of its product by itself',()=>{
+  const d=withShowcase(showcase()),policy=approve(d),pages=render(d,base,{root,policy}),verify=()=>checkApprovals(d,pages,{root,policy});
+  verify();
+  for(const claim of Object.keys(CLAIMS.timerline)){
+   const kept=CLAIMS.timerline[claim];
+   try{CLAIMS.timerline[claim]='Edited claim.';assert.throws(verify,/does not bind exact content: timerline\/showcase/,claim);}finally{CLAIMS.timerline[claim]=kept;}
+   verify();
+  }
+  rmSync(join(root,'assets/portfolio-media'),{recursive:true});
+ });
  test('the published files need the sync pair approval whenever either Apple record claims sync',()=>{
   const pages=render(fixture,base,{root,policy:{}});
   for(const claiming of [[0],[1],[0,1]]){
