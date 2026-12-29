@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { constants, cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, appendFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, posix, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { render, requiredApprovals } from './portfolio.mjs';
 import { checkPublished, conditionsFor } from './portfolio-published.mjs';
@@ -47,24 +47,6 @@ assert.equal(statuses(pages['homepage-dashboard/index.html']),`macOS: ${SHOWN}`)
 // The approved list, written out and hashed here without the checker's code.
 const listed=[...Object.keys(pages),'icon.png','assets/studio-theme.css','portfolio/style.css','portfolio/showcase.css',...['homepage-dashboard','lifeline','myram','timerline'].map(n=>`assets/apps/${n}.png`)];
 assert.deepEqual({...approvals.published},Object.fromEntries(listed.map(f=>[f,sha(readFileSync(join(root,f)))])));
-// Everything the pages load is on that list or is approved media, so nothing
-// they show can change without a new approval. Tags and stylesheet features that
-// load files in other ways are not used, so the list stays complete.
-const media=new Set(files.map(f=>f.path)),loaded=new Set();
-const loads=(p,html)=>[...html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*)>/gi)].flatMap(([tag,name,attributes])=>{
-  assert.match(name,/^(?:html|head|meta|title|link|style|body|a|header|nav|main|footer|section|article|div|h[1-3]|p|br|strong|code|ul|li|figure|figcaption|details|summary|picture|img|source|video|track)$/,`${p}: ${tag}`);
-  assert.doesNotMatch(attributes,/\s(?:style|on[a-z]+|background|http-equiv)\s*=/i,`${p}: ${tag}`);
-  assert.doesNotMatch(attributes.replace(/="[^"]*"/g,''),/=/,`${p}: ${tag}`);
-  return [...attributes.matchAll(/\s([a-z-]+)\s*=\s*"([^"]*)"/gi)].flatMap(([,key,value])=>/^srcset$/i.test(key)?value.split(',').map(x=>x.trim().split(/\s/)[0]):/^(?:src|poster)$/i.test(key)||(/^link$/i.test(name)&&/^href$/i.test(key))?[value]:[]);
-});
-const styles=(p,css)=>assert.doesNotMatch(css,/@(?!media\b)|url\s*\(|image-set|\bsrc\s*\(|\\/i,p);
-const checkLoads=(p,html)=>{
-  for(const ref of loads(p,html)){const f=ref.startsWith('/')?ref.slice(1):posix.join(posix.dirname(p),ref);assert.ok(listed.includes(f)||media.has(f),`${p} loads ${ref}, which is not approved. Add it to PUBLISHED_FILES.`);loaded.add(f);}
-  for(const [,css] of html.matchAll(/<style>([\s\S]*?)<\/style>/g))styles(p,css);
-};
-for(const [p,html] of Object.entries(pages))checkLoads(p,html);
-for(const html of ['<img src="/dashboard/icon.png">','<img src=/dashboard/icon.png>',"<img src='/dashboard/icon.png'>",'<img srcset="/icon.png 1w, /dashboard/icon.png 2w">','<video poster="https://example.com/x.png">','<link rel="stylesheet" href="/dashboard/theme.css">','<script>x</script>','<iframe srcdoc="x"></iframe>','<p style="background:url(/x.png)">','<style>a{background:url(/x.png)}</style>','<style>@import "/x.css";</style>'])assert.throws(()=>checkLoads('index.html',pages['index.html'].replace('</h1>',()=>'</h1>'+html)),undefined,html);
-for(const f of listed){if(!Object.hasOwn(pages,f))assert.ok(loaded.has(f),`${f} is approved but no page loads it`);if(f.endsWith('.css'))styles(f,readFileSync(join(root,f),'utf8'));}
 // Everything the published pages are made from, as a disposable site.
 const site=()=>{const dir=realpathSync(mkdtempSync(join(tmpdir(),'portfolio-site-')));for(const f of ['assets','portfolio','icon.png','lifeline.html','.nojekyll',...['portfolio','portfolio-published','portfolio-showcase','portfolio-approvals','portfolio-media-policy'].map(n=>`scripts/${n}.mjs`),'scripts/portfolio-content.json'])cpSync(join(root,f),join(dir,f),{recursive:true,mode:constants.COPYFILE_FICLONE});return dir;};
 // Edits an author could make, each run through the edited site's own commands.

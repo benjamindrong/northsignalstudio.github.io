@@ -116,6 +116,24 @@ try{
   }
   const kept=readFileSync(join(root,'icon.png'));rmSync(join(root,'icon.png'));assert.throws(()=>check(d,policy),/missing or not a regular file: icon\.png/);write('icon.png',kept);check(d,policy);
  });
+ // Chrome loads a file, runs code or leaves the page for nearly all of these.
+ test('a page or stylesheet cannot load an unlisted file, or use an unlisted way to load one',()=>{
+  const d=withShowcase(showcase());for(const f of ['x.css','x.png'])write(f,Buffer.from('x'));
+  // Rejected before there is a digest to approve.
+  const page=html=>()=>requiredApprovals(d,base.replace('<h1>',()=>html+'<h1>'),{root});
+  page('<img src="icon.png" alt="a &gt; b"><picture><source srcset="/icon.png 1w, icon.png 2w"></picture>')();
+  for(const html of ['<img srcset="/icon.png 1w, /x.png 2w">','<video poster="/x.png"></video>','<video><source src="/x.png"></video>','<video><track src="/x.png"></video>','<link rel="icon" href="/x.png">','<link rel="stylesheet" href="/x.css">','<link rel="preload" href="/x.css">',
+   ...['/x.png','x.png','https://example.com/x.png','//example.com/x.png','data:image/png;base64,AAAA','../x.png','icon.png?v=1','icon.png#a','icon%2epng','',' icon.png','\\icon.png','&sol;icon.png'].map(ref=>`<img src="${ref}">`)])assert.throws(page(html),/is not an approved file in lifeline\.html/,html);
+  for(const html of ['<link rel="stylesheet"href="/x.css">','<link/rel="stylesheet"/href="/x.css">','<img/src="/x.png">','<img alt="a > b" src="/x.png">','<img src=/x.png>',"<img src='/x.png'>",'<IMG src="/x.png">','<img SRC="/x.png">','<!-- note -->','<!--><img src="/x.png"><!-- -->','<<p>img src="/x.png">','a < b','a > b',
+   '<svg></svg>','<script>x</script>','<SCRIPT src=x.js></SCRIPT>','<base href="https://example.com/">','<iframe srcdoc="x"></iframe>','<object data="x"></object>','<embed src="x">','<template></template>','<noscript></noscript>','<x-y></x-y>','<?x?>','<![CDATA[x]]>','<style media="print">p{}</style>','<style>p{}','<style><!-- --></style>',
+   '<p style="color:red">x</p>','<body background="/x.png">','<img src="/icon.png" onload="x()">','<meta http-equiv="refresh" content="0;URL=/x.html">','<meta charset="utf-16">','<link rel="stylesheet" href="/icon.png">','<link rel="STYLESHEET" href="/icon.png">','<a href="javascript:alert(1)">x</a>','<a href="javascript&colon;alert(1)">x</a>'])assert.throws(page(html),/Page content is not allowed: .* in lifeline\.html/,html);
+  const kept=readFileSync(join(root,'portfolio/style.css')),styled=bytes=>()=>{write('portfolio/style.css',Buffer.from(bytes));try{requiredApprovals(d,base,{root});}finally{write('portfolio/style.css',kept);}};
+  styled('@media (min-width:1px){a:not(.b){width:min(1px,var(--c))}}@media(max-width:1px){}')();
+  for(const css of ['@import "/x.css";','@IMPORT "/x.css";','@\\69mport "/x.css";','@/**/import "/x.css";','@font-face{font-family:x}','@charset "utf-16";','a{background:url("/x.png")}','a{background:URL(/x.png)}','a{background:u\\72l("/x.png")}','a{background:ur\\6c ("/x.png")}','a{background:image-set("/x.png" 1x)}','a{background:-webkit-image-set("/x.png" 1x)}','a{background:src("/x.png")}']){
+   assert.throws(styled(css),/Stylesheet feature is not allowed: .* in portfolio\/style\.css/,css);assert.throws(page(`<style>${css}</style>`),/Stylesheet feature is not allowed: .* in lifeline\.html/,css);
+  }
+  for(const bytes of [Buffer.from('\ufeffa{}'),Buffer.from('a{}','utf16le'),Buffer.from([0x61,0x80]),Buffer.from('a{}\x1b$B')])assert.throws(styled(bytes),/not plain UTF-8 text: portfolio\/style\.css/);
+ });
  test('Lifeline missing or duplicate preservation marker fails',()=>{assert.throws(()=>render(fixture,'<p>wrong base</p>',{root,policy:{}}));assert.throws(()=>render(fixture,base+'<!-- portfolio-showcase:start -->',{root,policy:{}}));});
  console.log(`PASS: ${tests} portfolio test groups`);
 }finally{rmSync(root,{recursive:true,force:true});}
