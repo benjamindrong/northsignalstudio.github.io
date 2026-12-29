@@ -145,7 +145,7 @@ assert.ok(independentlyApproved(root),'The published files are not exactly what 
       ['planned-release introduction','Android synchronization is not ready and Android release is planned.','Android synchronization is ready.'],
       ['product description','Event operations and result workflows.','Runline is released on Android.'],
       ['product headline','Agricultural reference workflows.\',intro','Now on Google Play.\',intro'],
-      ['home page text','A portfolio of native and cross-platform applications','Released native and cross-platform applications'],
+      ['home page text','A collection of applications tailored to specific devices','Released applications for every device'],
       ['page template','aria-labelledby="availability"><h2 id="availability">Availability</h2>','aria-labelledby="availability"><h2 id="availability">Availability</h2><p>Released on every platform.</p>'],
       ['product-specific branch','const copy=group?COPY[id]:null,name=NAMES[id];',"const copy=group?COPY[id]:null,name=NAMES[id]+(id==='myram'?' (beta open)':'');"],
       ['access link',"<h3>${LABEL[r.id]}</h3>",'<h3><a href="https://testflight.apple.com/join/x">${LABEL[r.id]}</a></h3>']
