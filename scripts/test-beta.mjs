@@ -64,8 +64,12 @@ test('the privacy policy and owner checklist state the same retention periods', 
   for (const period of ['30 days after the last message', '90 days after the test ends', '30 days after the last message if you leave the test early', '24 months after the last invitation']) { assert.ok(section.includes(period), period); if (!period.includes('leave')) assert.ok(checklist.includes(period), period); }
   assert.match(checklist, /\| Testers who leave the test early, and their feedback \| 30 days after the last message \|/);
   assert.ok(section.includes('If you withdraw, you are removed from future invitations immediately.'));
-  assert.match(checklist, /## Withdrawals[\s\S]*Remove the person from future invitations immediately\./);
+  const steps = heading => new RegExp(`## ${heading}\\n([\\s\\S]*?)(?=\\n## )`).exec(checklist)[1], withdrawals = steps('Withdrawals'), deletion = steps('Deletion requests');
+  assert.match(withdrawals, /\n1\. Remove the person from future invitations immediately\./);
+  // The policy promises this without exception, so the checklist may not add one.
+  assert.doesNotMatch(withdrawals, /\b(?:unless|except|still wants?|stays?|remains?|keep (?:them|the person))\b/i);
   assert.ok(section.includes('ask for your information to be deleted'));
-  assert.match(checklist, /## Deletion requests\n\n[^\n]*do it as soon as you read the request\. No retention period applies\./);
+  assert.match(deletion, /do it as soon as you read the request\. No retention period applies\./);
+  assert.deepEqual(deletion.match(/^\d\. .*$/gm).map(s => [/future invitations and the Play Console list/, /private records/, /other emails from the inbox, spam and sent mail, then from trash\. Keep only the deletion request/, /Reply to the request.*Then delete the request and the confirmation from the inbox, spam and sent mail, then from trash/, /Nothing should be left/].findIndex(r => r.test(s))), [0, 1, 2, 3, 4]);
 });
 console.log(`PASS: ${tests} beta signup test groups`);

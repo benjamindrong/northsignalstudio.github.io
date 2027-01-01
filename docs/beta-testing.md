@@ -51,7 +51,7 @@ As soon as you read a withdrawal, before replying:
 
 Then confirm by reply. Keep the withdrawal emails for 30 days after the last message, only as a record of the request, then delete them. Never use them to contact the person again.
 
-Someone who leaves the current test but still wants future invitations stays on that list. Delete their other records 30 days after the last message.
+If they left the current test, delete their tester records and feedback 30 days after the last message too.
 
 ## Deletion requests
 
@@ -59,8 +59,8 @@ If someone asks for their information to be deleted, do it as soon as you read t
 
 1. Remove them from future invitations and the Play Console list.
 2. Delete their entry and feedback from your private records.
-3. Delete their emails from the inbox, spam and sent mail, then from trash.
-4. Send a short confirmation, then delete the request and the confirmation the same way.
+3. Delete their other emails from the inbox, spam and sent mail, then from trash. Keep only the deletion request for now.
+4. Reply to the request with a short confirmation. Then delete the request and the confirmation from the inbox, spam and sent mail, then from trash.
 5. Search for both their Play email and their sending address. Nothing should be left.
 
 ## Close recruitment
