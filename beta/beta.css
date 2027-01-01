@@ -1,0 +1,25 @@
+.beta{max-width:760px}
+.beta [hidden]{display:none}
+.beta-heading{display:flex;align-items:center;gap:20px}.beta-heading img{flex:0 0 72px;border-radius:16px}.beta-heading h1{margin:0;min-width:0}
+.beta .hero{padding-bottom:20px}.beta .hero .lead{margin-top:20px}
+.beta .case{margin-top:12px}
+.field{margin:0 0 20px}
+.field label{font-weight:650}
+.field input[type="email"]{display:block;width:100%;margin-top:6px;padding:12px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--muted);border-radius:8px}
+.check{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:12px;align-items:start}
+.check label{font-weight:400}.check .error{grid-column:2}
+.check input{appearance:none;display:grid;place-items:center;width:24px;height:24px;margin:0;background:var(--surface);border:2px solid var(--muted);border-radius:0}
+.check input:checked{background:var(--accent);border-color:var(--accent)}
+.check input:checked::after{content:"";width:7px;height:13px;margin-top:-3px;border:solid var(--surface);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.field input[aria-invalid="true"]{border:2px solid var(--error)}
+.error{margin:6px 0 0;color:var(--error);font-weight:600}.error:empty{display:none}
+.beta{--error:#b3261e}
+.action,.beta button{display:inline-block;padding:12px 22px;font:inherit;font-weight:700;border:2px solid var(--accent);border-radius:8px;cursor:pointer}
+.action{color:var(--surface);background:var(--accent);text-decoration:none}
+.beta button{color:var(--accent);background:var(--surface)}
+.beta input:focus-visible,.beta button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.signup-status{margin:12px 0;font-weight:600}.signup-status:empty{margin:0}
+.message{margin:0 0 16px;padding:16px;font:inherit;font-size:.95rem;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:8px;user-select:text}
+@media(prefers-color-scheme:dark){.beta{--error:#ffb4ab}}
+@media(max-width:650px){.beta-heading{gap:14px}.action,.beta button{width:100%;text-align:center}}
+@media(forced-colors:active){.check input{appearance:auto}.check input:checked::after{content:none}}

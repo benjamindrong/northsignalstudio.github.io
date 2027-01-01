@@ -1,6 +1,6 @@
 {
   "schema": "northsignalstudio.ui-verification-catalog.v1",
-  "description": "Canonical registry of repository-owned UI verification scenarios. Run results belong in <workspace>/Evidence, never here. Every checkpoint's accessibility tree is compared with the page's required title, landmarks, headings, links, image text, video controls and transcripts, and its controls must be operable.",
+  "description": "Canonical registry of repository-owned UI verification scenarios. Run results belong in <workspace>/Evidence, never here. Every checkpoint's accessibility tree is compared with the page's required title, landmarks, headings, links, image text, video controls and transcripts, and its controls must be operable. Beta signup checkpoints also compare field states, the message and the status text.",
   "evidence": {
     "project": "NorthSignalStudio",
     "manifest": "manifests/run.json",
@@ -519,6 +519,270 @@
         {
           "id": "homepage-dashboard-availability",
           "route": "/homepage-dashboard/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beta.links",
+      "behavior": "Only the home page and the Timerline Android section link to the beta signup page, and both links open it; its privacy link opens the policy section on beta testing.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "from-home",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "from-timerline",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beta.desktop-1440",
+      "behavior": "Beta signup page in light and dark appearance: one h1, no horizontal overflow with or without errors, readable contrast and square checkboxes. Desktop 1440x900.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "light",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "dark",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beta.mobile-390",
+      "behavior": "Beta signup page in light and dark appearance: one h1, no horizontal overflow with or without errors, readable contrast and square checkboxes. Emulated mobile 390x844.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "mobile": true
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "light",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "dark",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beta.narrow-320",
+      "behavior": "Beta signup page in light appearance: one h1, no horizontal overflow with or without errors, readable contrast and square checkboxes. Narrow 320x800.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 320,
+        "height": 800,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "light",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beta.keyboard",
+      "behavior": "Beta signup page: complete focus order with a visible indicator, and a whole signup from the keyboard.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "end",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beta.signup",
+      "behavior": "Nothing is preselected. An incomplete signup marks its fields and does not open the message. A complete one opens a message to the studio address only, equal to the visible text. Copying reports success and failure.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "errors",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "complete",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "copied",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        },
+        {
+          "id": "copy-failed",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beta.sends-nothing",
+      "behavior": "Enter in the email field changes and sends nothing, nothing is stored, and the page policy blocks a network request and a form submission.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "after-enter",
+          "route": "/beta/",
+          "artifacts": [
+            "screenshot",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beta.no-script",
+      "behavior": "Without JavaScript the fields and copy button are hidden, and the email link and fill-in message work.",
+      "platform": "Web, headless Google Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "source": "scripts/test-portfolio-browser.mjs",
+      "invocation": "node scripts/test-portfolio-browser.mjs <workspace>/Evidence/NorthSignalStudio/<work-unit>/portfolio-browser-<YYYYMMDDTHHMMSSZ>-<8 hex>",
+      "prerequisites": [
+        "Exact committed candidate checked out with a clean working tree",
+        "Installed Google Chrome (H.264 playback); PORTFOLIO_CHROME may name its executable",
+        "Run directory under an existing <workspace>/Evidence that does not exist yet"
+      ],
+      "checkpoints": [
+        {
+          "id": "static",
+          "route": "/beta/",
           "artifacts": [
             "screenshot",
             "accessibility"

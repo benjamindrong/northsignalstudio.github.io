@@ -32,16 +32,23 @@
 // 2026-12-29: owner approved homepage copy and waived separate digest sign-off
 // and approval verification for this wording-only change. No media, availability,
 // claim or inventory commitment changed.
+//
+// 2027-01-01 (NORD-7): the home page gained a section, and the Timerline page a
+// link under Android, that lead to the beta signup page. Every approval binds the
+// home page, so all nine digests change. The owner approved the content and
+// authorized these digests once an independent recomputation from the generated
+// files matched them, which it did. No media, availability, claim or inventory
+// commitment changed.
 const SHOWCASE_RENEWAL = Object.freeze(['media-content', 'associated-claims', 'build-provenance', 'privacy-classification', 'distribution-eligibility']);
 const RECORD_RENEWAL = Object.freeze(['record-content', 'associated-claims', 'build-provenance', 'distribution-eligibility']);
 export const approvals = Object.freeze({
-  'timerline/showcase': Object.freeze({ sha256: '27a2dfd0e6075832beb59dada9673dada467e5598ec6d6a465051ada68af95bc', conditions: SHOWCASE_RENEWAL }),
-  'timerline/ios': Object.freeze({ sha256: '4e9202e7a52b80288172ad2b569259b420ae49b6bce5f04a0f3619416c20a205', conditions: RECORD_RENEWAL }),
-  'myram/showcase': Object.freeze({ sha256: '8ddd69e2416a5ab0af9295143d07d5a5968fd7dfe95dfed017287a61f826af52', conditions: SHOWCASE_RENEWAL }),
-  'myram/ios': Object.freeze({ sha256: 'e6278a1cb870209f94e5cdd40dfa83af724161d742729afad2576a8d4933dec9', conditions: RECORD_RENEWAL }),
-  'myram/macos': Object.freeze({ sha256: '5cb900b407bdba474047bae4013be6d1d1f1de6231c177b7cdc4cb710d7d1ec6', conditions: RECORD_RENEWAL }),
-  'lifeline/showcase': Object.freeze({ sha256: 'ade55d55d2b464284ad444518aa39029ef30c3a707500c9ce672cadf9897abf5', conditions: SHOWCASE_RENEWAL }),
-  'runline/showcase': Object.freeze({ sha256: 'edf85bcb5cd434e63ebff9a9c926f8d30c8848f112994e86216741fec6d9ad90', conditions: SHOWCASE_RENEWAL }),
-  'farmline/showcase': Object.freeze({ sha256: 'eaaef3f12c53f5b27b28081972f1a6ffd73317529e1f8840cdd64e005f6a58f5', conditions: SHOWCASE_RENEWAL }),
-  'homepage-dashboard/showcase': Object.freeze({ sha256: 'caf7737f67638c3051290a642548d92d67092f334690e6273c34d21aaeb5307e', conditions: SHOWCASE_RENEWAL })
+  'timerline/showcase': Object.freeze({ sha256: '531a74ecd9e9e0e74df6cd68a3c858f568f3086f9c1608de72738fffc45ab22e', conditions: SHOWCASE_RENEWAL }),
+  'timerline/ios': Object.freeze({ sha256: 'bd70f75bae94fe335bcd5efd90a716eb4fa9fb8fb70ae6375303d7ce2bb5aadc', conditions: RECORD_RENEWAL }),
+  'myram/showcase': Object.freeze({ sha256: '454e30b805ac33fd2a93f221eff751e8a09a780b2159905ec43333d7d66d3cd1', conditions: SHOWCASE_RENEWAL }),
+  'myram/ios': Object.freeze({ sha256: 'f9d419983a8a3685ce5e3634516f71df6b9062c19ec95c10ea0a2aa5304a7cd8', conditions: RECORD_RENEWAL }),
+  'myram/macos': Object.freeze({ sha256: 'be403d335aa53a3aebbb36f8498a78978df2313960d38736e67fe981931eb074', conditions: RECORD_RENEWAL }),
+  'lifeline/showcase': Object.freeze({ sha256: 'eb2f9e18a206a733f1fb68f2ddc13d12d7c95835e602b9c96a018d26f3ee34c2', conditions: SHOWCASE_RENEWAL }),
+  'runline/showcase': Object.freeze({ sha256: 'c3612d3c34a7175966bf9e90a034ef32316ecfe0d839ba5d6ce6e34568c480c2', conditions: SHOWCASE_RENEWAL }),
+  'farmline/showcase': Object.freeze({ sha256: '6c38a6f8abef40dfcb15e6d6d3bb61a32b2e3fc9693846347b53aa52afb6a0fc', conditions: SHOWCASE_RENEWAL }),
+  'homepage-dashboard/showcase': Object.freeze({ sha256: '3b2e0df4fdde456f753f0111b6a6a7be16937fb3c1ad0b70697123a59afb9ca3', conditions: SHOWCASE_RENEWAL })
 });

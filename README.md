@@ -33,7 +33,8 @@ Run any of these alone with `node <script>` (or `python3` for `.py`).
 
 | Script in `scripts/` | Purpose |
 | --- | --- |
-| `test-portfolio-browser.mjs <run-dir>` | Seven portfolio scenarios in Chrome: desktop, two narrow widths, mobile, keyboard, media and availability. Seals screenshots and accessibility trees. |
+| `test-portfolio-browser.mjs <run-dir>` | Seven portfolio scenarios in Chrome: desktop, two narrow widths, mobile, keyboard, media and availability. Eight beta signup scenarios: links, three widths, keyboard, signup, sends nothing and no JavaScript. Seals screenshots and accessibility trees. |
+| `test-beta.mjs` | Beta signup message, email link, entry checks and page policy |
 | `test-dashboard-work-items-browser.mjs` | Dashboard and Display Mode in Chrome, using the production page |
 | `test-benchmark-review-disclosure-browser.py` | Benchmark Review idea backlog stays open or closed across refreshes, in Chrome |
 | `test-native-benchmark-review-browser.mjs` | Native Benchmark Review renders and a Jira source is refused, in Chrome |
@@ -48,6 +49,10 @@ Run any of these alone with `node <script>` (or `python3` for `.py`).
 | `test-benchmark-registry.mjs`, `test-benchmark-review-presentation.mjs`, `test-benchmark-review-seams.mjs`, `test-native-benchmark-review.mjs`, `test-home24-hardening.mjs` | Benchmark Review data, display and authority rules |
 | `refresh-github-prs.mjs`, `refresh-jira-flight-control.mjs`, `verify-github-repository-coverage.mjs`, each with `--self-test` | Data refresh logic, without network access |
 | `test-git-hooks.mjs`, `test-verify-portfolio.mjs` | The hook, check selection and evidence reuse |
+
+# Beta signup
+
+`/beta/` recruits Timerline Android testers by email. The page writes a message that the visitor sends from their own email app, or copies. It sends and stores nothing, and its content security policy blocks network requests and form submissions. It is outside the portfolio approvals, but the links to it on the home and Timerline pages are inside them. The owner's checklist is in `docs/beta-testing.md`.
 
 # Portfolio approvals
 

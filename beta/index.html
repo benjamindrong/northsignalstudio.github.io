@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Volunteer to test Timerline on Android and share feedback.">
+<title>Timerline Android beta — North Signal Studio</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="stylesheet" href="/assets/studio-theme.css">
+<link rel="stylesheet" href="/portfolio/style.css">
+<link rel="stylesheet" href="/beta/beta.css">
+<script type="module" src="/beta/beta.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a><header><div class="wrap"><nav aria-label="Main navigation"><a class="brand" href="/"><img src="/icon.png" width="36" height="36" alt="">North Signal Studio</a><div class="navlinks"><a href="/#projects">Projects</a><a href="/#approach">Engineering</a><a href="/#contact">Contact</a></div></nav></div></header>
+<main id="main" class="wrap"><div class="beta">
+<section class="hero">
+<div class="beta-heading"><img src="/assets/apps/timerline.png" alt="" width="72" height="72"><h1>Help test Timerline on Android.</h1></div>
+<p class="lead">Try Timerline, share feedback, and help us prepare for Google Play. Testing is voluntary and takes at least 14 days after you opt in.</p>
+</section>
+<section class="case" aria-labelledby="signup-title">
+<h2 id="signup-title">Sign up</h2>
+<p>Signing up is a request to join. We’ll reply by email. If you’re invited, your invitation and the Google Play opt-in link will arrive separately.</p>
+<div id="fields" hidden>
+<p class="small">Your email and the first checkbox are required.</p>
+<div class="field">
+<label for="email">Google Play account email</label>
+<input id="email" type="email" autocomplete="email" required aria-invalid="false" aria-describedby="email-error">
+<p id="email-error" class="error"></p>
+</div>
+<div class="field check">
+<input id="agreement" type="checkbox" required aria-invalid="false" aria-describedby="agreement-error">
+<label for="agreement">I can participate in the Android test for at least 14 days and provide feedback.</label>
+<p id="agreement-error" class="error"></p>
+</div>
+<div class="field check">
+<input id="future" type="checkbox">
+<label for="future">Email me about future North Signal Studio beta tests.</label>
+</div>
+</div>
+<p><a id="send" class="action" href="mailto:northsignalstudio@proton.me?subject=Timerline%20Android%20beta%20signup&amp;body=Product%3A%20timerline-android%0D%0AGoogle%20Play%20account%20email%3A%20%5Byour%20Google%20Play%20account%20email%5D%0D%0AI%20can%20test%20for%20at%20least%2014%20days%20and%20provide%20feedback%3A%20%5Byes%20or%20no%5D%0D%0AEmail%20me%20about%20future%20beta%20tests%3A%20%5Byes%20or%20no%5D%0D%0AConsent%20version%3A%202027-01-01">Sign up by email</a></p>
+<p class="small">This opens a message in your email app. Press send there to finish.</p>
+<p id="status" class="signup-status" role="status"></p>
+<h3>Email app didn’t open?</h3>
+<p>Copy this message and send it to <strong>northsignalstudio@proton.me</strong> with the subject “Timerline Android beta signup”.</p>
+<pre id="message" class="message">Product: timerline-android
+Google Play account email: [your Google Play account email]
+I can test for at least 14 days and provide feedback: [yes or no]
+Email me about future beta tests: [yes or no]
+Consent version: 2027-01-01</pre>
+<p><button id="copy" type="button" hidden>Copy message</button></p>
+<p class="small">We use your email for Timerline testing. We’ll send future invitations only if you ask for them. <a href="/privacy.html#beta-testing">Read how we handle signups</a>.</p>
+</section>
+</div></main>
+<footer><div class="wrap"><a href="/support.html">Support</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms &amp; Conditions</a><a href="/dashboard/">Open Flight Control</a></div></footer>
+</body>
+</html>

@@ -22,6 +22,7 @@ import { checkAccessibility, expectedAccessibility } from './portfolio-accessibi
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SOURCE = 'scripts/test-portfolio-browser.mjs';
 const ROUTES = ['/', '/timerline/', '/myram/', '/lifeline.html', '/runline/', '/farmline/', '/homepage-dashboard/'];
+const BETA = '/beta/', BETA_FILES = ['/beta/index.html', '/beta/beta.css', '/beta/beta.js'];
 const MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const sha = b => createHash('sha256').update(b).digest('hex');
 
@@ -34,7 +35,15 @@ export const SCENARIOS = Object.freeze({
   'portfolio.mobile-390': ctx => ctx.routeChecks(),
   'portfolio.keyboard': ctx => ctx.keyboard(),
   'portfolio.media': ctx => ctx.media(),
-  'portfolio.availability': ctx => ctx.availability()
+  'portfolio.availability': ctx => ctx.availability(),
+  'beta.links': ctx => ctx.betaLinks(),
+  'beta.desktop-1440': ctx => ctx.betaLayout(),
+  'beta.mobile-390': ctx => ctx.betaLayout(),
+  'beta.narrow-320': ctx => ctx.betaLayout(),
+  'beta.keyboard': ctx => ctx.betaKeyboard(),
+  'beta.signup': ctx => ctx.betaSignup(),
+  'beta.sends-nothing': ctx => ctx.betaSendsNothing(),
+  'beta.no-script': ctx => ctx.betaNoScript()
 });
 
 // Expected availability per route, from the generator output for the
@@ -67,18 +76,20 @@ async function main() {
   const chrome = findChrome(), environment = browserEnvironment(chrome);
   for (const p of ['support.html', 'privacy.html', 'terms.html', 'dashboard/index.html', 'myhealth.html', 'lifeline/oauth/callback/index.html', 'lifeline/sandbox/oauth/callback/index.html', 'icon.png', 'timerline/play-review/index.html']) assert.ok(statSync(join(root, p)).isFile(), `Missing preserved path ${p}`);
   const expected = expectedAvailability();
-  const accessible = Object.fromEntries(ROUTES.map(r => [r, expectedAccessibility(readFileSync(join(root, pageFile(r)), 'utf8'), pageFile(r))]));
+  const accessible = Object.fromEntries([...ROUTES, BETA].map(r => [r, expectedAccessibility(readFileSync(join(root, pageFile(r)), 'utf8'), pageFile(r))]));
   const data = JSON.parse(readFileSync(join(root, 'scripts/portfolio-content.json'), 'utf8'));
   const mediaFiles = data.products.flatMap(p => p.showcase ? p.showcase.assets.flatMap(a => a.files.map(f => '/' + f.path)) : []);
   const videoCount = Object.fromEntries(ROUTES.map(r => [r, 0]));
   for (const p of data.products) if (p.showcase) videoCount[p.id === 'lifeline' ? '/lifeline.html' : `/${p.id}/`] = p.showcase.assets.filter(a => a.type === 'video').length;
-  const siteFiles = new Set([...ROUTES.map(r => r.endsWith('/') ? r + 'index.html' : r), '/portfolio/style.css', '/portfolio/showcase.css', ...mediaFiles, '/assets/studio-theme.css', '/icon.png', ...['myram', 'lifeline', 'timerline', 'homepage-dashboard'].map(id => '/assets/apps/' + id + '.png')]);
+  const siteFiles = new Set([...BETA_FILES, '/privacy.html', ...ROUTES.map(r => r.endsWith('/') ? r + 'index.html' : r), '/portfolio/style.css', '/portfolio/showcase.css', ...mediaFiles, '/assets/studio-theme.css', '/icon.png', ...['myram', 'lifeline', 'timerline', 'homepage-dashboard'].map(id => '/assets/apps/' + id + '.png')]);
+  const requests = [];
   const server = createServer((req, res) => {
+    requests.push({ method: req.method, url: req.url });
     try {
       let path = new URL(req.url, 'http://localhost').pathname; if (path.endsWith('/')) path += 'index.html';
       if (!siteFiles.has(path)) return res.writeHead(404).end();
       const f = join(root, path), body = readFileSync(f);
-      const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.vtt': 'text/vtt', '.txt': 'text/plain' }[extname(f)];
+      const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.vtt': 'text/vtt', '.txt': 'text/plain' }[extname(f)];
       // Byte ranges let the media element seek and play like a static host.
       const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
       if (range) { const start = +range[1], end = range[2] ? Math.min(+range[2], body.length - 1) : body.length - 1; return res.writeHead(206, { 'Content-Type': mime, 'Content-Range': `bytes ${start}-${end}/${body.length}`, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' }).end(body.subarray(start, end + 1)); }
@@ -127,8 +138,38 @@ async function main() {
       run.scenarios.at(-1).checkpoints.push(run.checkpoint(s, { id: 'failure', route: 'n/a' }, png, formatAxTree(nodes)));
     };
     const checkpointFor = (s, route) => s.checkpoints.find(c => c.route === route);
+    // --- Beta signup page ---
+    const click = async (selector, button = 'left') => {
+      const at = await evalJS(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getClientRects()[0];return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+      for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, ...at, button, clickCount: 1 });
+    };
+    const colorScheme = value => call('Emulation.setEmulatedMedia', { features: value ? [{ name: 'prefers-color-scheme', value }] : [] });
+    // Opens the page with a listener that runs after the page's own. It records
+    // whether the page cancelled an email link, then cancels it itself, so no email
+    // app opens.
+    const openBeta = async () => {
+      await navigate(BETA);
+      await evalJS(`(()=>{window.mail=[];window.blocked=[];for(const type of ['click','auxclick'])addEventListener(type,e=>{const a=e.target.closest('a[href^="mailto:"]');if(a){window.mail.push({cancelled:e.defaultPrevented,href:a.href});e.preventDefault()}});document.addEventListener('securitypolicyviolation',e=>window.blocked.push(e.effectiveDirective))})()`);
+    };
+    const layout = async where => {
+      assert.equal(await evalJS('document.querySelectorAll("h1").length'), 1, where);
+      assert.ok(await evalJS('document.documentElement.scrollWidth <= innerWidth'), `${where} horizontal overflow`);
+      assert.ok(await evalJS('[...document.images].every(i=>i.complete&&i.naturalWidth>0)'), `Broken image at ${where}`);
+    };
+    // The link, the visible message and its address must always agree.
+    const draft = async (body, label) => {
+      const shown = await evalJS('({text:document.getElementById("message").textContent,href:document.getElementById("send").getAttribute("href")})');
+      const url = new URL(shown.href);
+      assert.equal(url.protocol + url.pathname, 'mailto:northsignalstudio@proton.me', label);
+      assert.deepEqual([...url.searchParams.keys()], ['subject', 'body'], label);
+      assert.equal(url.searchParams.get('subject'), 'Timerline Android beta signup', label);
+      assert.equal(url.searchParams.get('body').replaceAll('\r\n', '\n'), shown.text, label);
+      for (const line of body) assert.ok(shown.text.split('\n').includes(line), `${label}: ${line}`);
+    };
+    const status = () => evalJS('document.getElementById("status").textContent');
+    const fill = async () => { await click('#email'); await call('Input.insertText', { text: 'tester@example.com' }); await click('#agreement'); await click('#future'); };
     for (const scenario of registered) {
-      current = scenario;
+      current = scenario; requests.length = 0;
       const record = { id: scenario.id, result: 'FAIL', checkpoints: [] };
       run.scenarios.push(record);
       await viewport(scenario.viewport);
@@ -214,7 +255,104 @@ async function main() {
           note(`PASS ${scenario.id}: rendered statuses equal approved generator output; access actions limited to approved records (${Object.values(expected).reduce((n, x) => n + x.actions.length, 0)})`);
         }
       };
+      Object.assign(ctx, {
+        async betaLinks() {
+          for (const [i, [route, label]] of [['/', 'Join the Android beta'], ['/timerline/', 'Volunteer to test Timerline on Android.']].entries()) {
+            await navigate(route);
+            assert.deepEqual(await evalJS('[...document.links].filter(a=>a.getAttribute("href")==="/beta/").map(a=>a.textContent)'), [label], route);
+            await click('a[href="/beta/"]'); await until(`location.href===${JSON.stringify(base + BETA)} && document.readyState==='complete' && !document.getElementById('fields').hidden`, `beta link on ${route}`);
+            record.checkpoints.push(await capture(scenario, scenario.checkpoints[i]));
+          }
+          for (const route of ROUTES.filter(r => !['/', '/timerline/'].includes(r))) { await navigate(route); assert.equal(await evalJS('[...document.links].filter(a=>a.pathname.startsWith("/beta")).length'), 0, route); }
+          await openBeta(); await click('a[href="/privacy.html#beta-testing"]'); await until(`location.pathname==='/privacy.html' && document.readyState==='complete'`, 'privacy link');
+          assert.ok(await evalJS('document.body.innerText.includes("Beta Testing")'), 'Privacy policy covers beta testing');
+        },
+        async betaLayout() {
+          for (const c of scenario.checkpoints) {
+            await colorScheme(c.id); await openBeta();
+            assert.ok(await evalJS(`matchMedia('(prefers-color-scheme: ${c.id})').matches`), 'Color scheme inactive');
+            await layout(`${scenario.id}/${c.id}`);
+            record.checkpoints.push(await capture(scenario, c));
+            // Error text and the filled states must fit and stay readable too.
+            await click('#send'); await layout(`${scenario.id}/${c.id} with errors`); await fill();
+            const contrast = await evalJS(`(()=>{const lum=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>x/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4);return v[0]*0.2126+v[1]*0.7152+v[2]*0.0722};const bg=e=>{while(e){const c=getComputedStyle(e).backgroundColor;if(!/, 0\\)$/.test(c))return c;e=e.parentElement}return 'rgb(255,255,255)'};return [...document.querySelectorAll('main *')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||e.matches('.error')).map(e=>{const [a,b]=[lum(getComputedStyle(e).color),lum(bg(e))].sort((x,y)=>y-x);return [(a+0.05)/(b+0.05),e.id||e.className||e.tagName]}).filter(([r])=>r<4.5)})()`);
+            assert.deepEqual(contrast, [], `Low contrast at ${scenario.id}/${c.id}`);
+            await evalJS('scrollTo(0,document.body.scrollHeight)'); await click('#copy'); await until('document.getElementById("status").textContent', 'copy result');
+            assert.ok(await evalJS('(()=>{const r=document.getElementById("status").getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()'), `Copy result out of view at ${scenario.id}/${c.id}`);
+            assert.ok(await evalJS(`['#agreement','#future'].every(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect(),c=getComputedStyle(e);return e.checked&&r.width===r.height&&r.width>=24&&c.borderRadius==='0px'})`), 'Square checkboxes');
+          }
+        },
+        async betaKeyboard() {
+          await openBeta();
+          const stops = [];
+          for (let i = 0; i < 40; i++) {
+            await key('Tab', 9);
+            const focus = await evalJS(`(()=>{const e=document.activeElement;if(!e||e===document.body)return null;const s=getComputedStyle(e);return {name:e.id||e.textContent.trim(),visible:e.matches(':focus-visible')&&(s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>0||e.classList.contains('skip'))}})()`);
+            if (!focus || stops.includes(focus.name)) break;
+            assert.ok(focus.visible, `No visible focus indicator: ${focus.name}`); stops.push(focus.name);
+          }
+          assert.deepEqual(stops, ['Skip to content', 'North Signal Studio', 'Projects', 'Engineering', 'Contact', 'email', 'agreement', 'future', 'send', 'copy', 'Read how we handle signups', 'Support', 'Privacy Policy', 'Terms & Conditions', 'Open Flight Control']);
+          await evalJS('document.activeElement.blur();scrollTo(0,0)');
+          record.checkpoints.push(await capture(scenario, scenario.checkpoints[0]));
+          // The whole signup works from the keyboard.
+          await evalJS('document.getElementById("email").focus()'); await call('Input.insertText', { text: 'tester@example.com' });
+          await key('Tab', 9); await key(' ', 32); await key('Tab', 9); await key('Tab', 9); await key('Enter', 13);
+          assert.deepEqual(await evalJS('window.mail.map(m=>m.cancelled)'), [false], 'Keyboard signup');
+          await draft(['Google Play account email: tester@example.com', 'I can test for at least 14 days and provide feedback: yes', 'Email me about future beta tests: no'], 'keyboard');
+        },
+        async betaSignup() {
+          const at = id => scenario.checkpoints.find(c => c.id === id);
+          await openBeta(); await draft(['Google Play account email: [your Google Play account email]', 'I can test for at least 14 days and provide feedback: not given', 'Email me about future beta tests: no'], 'initial');
+          assert.equal(await evalJS('document.getElementById("future").checked||document.getElementById("agreement").checked'), false, 'Nothing is preselected');
+          for (const control of ['#copy', '#send']) { await click(control); assert.equal(await evalJS('document.activeElement.id'), 'email', control); assert.match(await status(), /isn’t complete yet/, control); }
+          assert.deepEqual(await evalJS('window.mail.map(m=>m.cancelled)'), [true], 'An incomplete signup must not open the message');
+          record.checkpoints.push(await capture(scenario, at('errors')));
+          await openBeta(); await click('#send', 'middle');
+          assert.deepEqual(await evalJS('[window.mail.map(m=>m.cancelled),document.activeElement.id]'), [[true], 'email'], 'A middle click must not open an incomplete message');
+          await click('#email'); await call('Input.insertText', { text: 'tester@' }); await click('#agreement'); await click('#send');
+          assert.deepEqual(await evalJS('[window.mail.at(-1).cancelled,document.getElementById("email").getAttribute("aria-invalid"),document.getElementById("agreement").getAttribute("aria-invalid")]'), [true, 'true', 'false'], 'Partial email');
+          await openBeta(); await fill(); await click('#send');
+          assert.deepEqual(await evalJS('window.mail.map(m=>m.cancelled)'), [false], 'A complete signup opens the message');
+          const filled = ['Google Play account email: tester@example.com', 'I can test for at least 14 days and provide feedback: yes', 'Email me about future beta tests: yes'];
+          await draft(filled, 'complete');
+          record.checkpoints.push(await capture(scenario, at('complete')));
+          await click('#send', 'middle'); assert.deepEqual(await evalJS('window.mail.map(m=>m.cancelled)'), [false, false], 'A middle click opens a complete message');
+          const permission = (name, setting) => send('Browser.setPermission', { permission: { name, ...(name === 'clipboard-write' ? { allowWithoutSanitization: false } : {}) }, setting, origin: base });
+          for (const name of ['clipboard-write', 'clipboard-read']) await permission(name, 'granted');
+          await click('#copy'); await until('/^Message copied/.test(document.getElementById("status").textContent)', 'copy');
+          assert.equal(await evalJS('navigator.clipboard.readText()'), await evalJS('document.getElementById("message").textContent'), 'Copied text');
+          record.checkpoints.push(await capture(scenario, at('copied')));
+          await permission('clipboard-write', 'denied');
+          await click('#copy'); await until('/couldn’t be copied/.test(document.getElementById("status").textContent)', 'copy failure');
+          await draft(filled, 'after a failed copy');
+          record.checkpoints.push(await capture(scenario, at('copy-failed')));
+        },
+        async betaSendsNothing() {
+          await openBeta(); await click('#email'); await call('Input.insertText', { text: 'tester@example.com' });
+          requests.length = 0; await key('Enter', 13); await sleep(200);
+          assert.equal(await evalJS('location.href'), base + BETA); assert.deepEqual(requests, []); assert.deepEqual(await evalJS('window.mail'), []);
+          assert.deepEqual(await evalJS('[localStorage.length,sessionStorage.length,document.cookie]'), [0, 0, '']);
+          record.checkpoints.push(await capture(scenario, scenario.checkpoints[0]));
+          assert.equal(await evalJS('fetch("/icon.png").then(()=>"sent",()=>"blocked")'), 'blocked', 'Network request');
+          await evalJS('(()=>{const f=document.createElement("form"),i=document.createElement("input");f.action="/privacy.html";i.name="email";i.value="tester@example.com";f.append(i);document.body.append(f);f.submit()})()'); await sleep(200);
+          assert.equal(await evalJS('location.href'), base + BETA, 'Form submission'); assert.deepEqual(requests, []);
+          assert.deepEqual(await evalJS('window.blocked'), ['connect-src', 'form-action']);
+        },
+        async betaNoScript() {
+          await call('Emulation.setScriptExecutionDisabled', { value: true });
+          try {
+            await navigate(BETA); await layout(scenario.id);
+            await draft(['Google Play account email: [your Google Play account email]', 'I can test for at least 14 days and provide feedback: [yes or no]', 'Email me about future beta tests: [yes or no]'], 'without JavaScript');
+            record.checkpoints.push(await capture(scenario, scenario.checkpoints[0]));
+          } finally { await call('Emulation.setScriptExecutionDisabled', { value: false }); }
+        }
+      });
       await SCENARIOS[scenario.id](ctx);
+      if (scenario.id.startsWith('beta.')) {
+        await colorScheme(null);
+        for (const r of requests) assert.ok(r.method === 'GET' && siteFiles.has(r.url.endsWith('/') ? r.url + 'index.html' : r.url), `Unexpected request in ${scenario.id}: ${r.method} ${r.url}`);
+        note(`PASS ${scenario.id}: ${scenario.checkpoints.length} checkpoints; no submission or unexpected request`);
+      }
       record.result = 'PASS';
     }
     await send('Browser.close').catch(() => {});
