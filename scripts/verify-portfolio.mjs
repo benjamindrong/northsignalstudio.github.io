@@ -23,6 +23,7 @@ import { browserEnvironment } from './chrome.mjs';
 import { SOURCE as BROWSER } from './test-portfolio-browser.mjs';
 
 const SITE = [/^(index|lifeline)\.html$/, /^(timerline|myram|runline|farmline|homepage-dashboard)\/index\.html$/, /^portfolio\//, /^assets\/(studio-theme\.css$|apps\/|portfolio-media\/)/, /^icon\.png$/, /^scripts\/portfolio-content\.json$/];
+const BETA = [/^beta\//, /^privacy\.html$/];
 const HTML = /\.html$/, DASHBOARD = /^dashboard\/(index\.html|display\.html|theme\.css|[^/]+\.js)$/, WORKFLOWS = /^\.github\/workflows\//;
 const HARNESS = /^scripts\/test-(dashboard-work-items-browser(-ci)?|benchmark-review-disclosure-browser)\.py$/;
 // Each check's command and the files it reads. Its own source and the modules
@@ -32,11 +33,12 @@ export const CHECKS = [
   { run: ['scripts/test-git-hooks.mjs'], inputs: [/^scripts\/(pre-push|setup-git-hooks\.mjs)$/, /^\.githooks\//] },
   { run: ['scripts/test-portfolio.mjs'], inputs: SITE },
   { run: ['scripts/test-portfolio-showcase.mjs'], inputs: SITE },
+  { run: ['scripts/test-beta.mjs'], inputs: BETA },
   { run: ['scripts/portfolio.mjs', '--check'], inputs: SITE },
   { run: ['scripts/portfolio-published.mjs'], inputs: SITE },
   { run: ['scripts/test-portfolio-inventory.mjs'], inputs: [] },
   { run: ['scripts/portfolio-inventory.mjs'], inputs: [/^scripts\/portfolio-content\.json$/], inventory: true },
-  { run: ['scripts/test-portfolio-evidence.mjs'], inputs: SITE },
+  { run: ['scripts/test-portfolio-evidence.mjs'], inputs: [...SITE, ...BETA] },
   { run: ['scripts/test-ui-catalog.mjs'], inputs: [] },
   { run: ['scripts/ui-catalog.mjs', '--baseline'], inputs: [/^verification\/ui-catalog\.json$/, /^scripts\/test-portfolio-browser\.mjs$/], baseline: true },
   { run: ['scripts/test-studio-homepage.mjs'], inputs: [HTML, /^icon\.png$/, /^assets\/apps\//] },
@@ -60,7 +62,7 @@ export const CHECKS = [
   { run: ['scripts/test-dashboard-work-items-browser.mjs'], inputs: [DASHBOARD, HARNESS] },
   { run: ['python3', 'scripts/test-benchmark-review-disclosure-browser.py'], inputs: [DASHBOARD, HARNESS] },
   { run: ['scripts/test-native-benchmark-review-browser.mjs'], inputs: [DASHBOARD, /^dashboard\/benchmark-review-native\.config\.json$/] },
-  { run: [BROWSER], inputs: [...SITE, /^verification\/ui-catalog\.json$/], sealed: true }
+  { run: [BROWSER], inputs: [...SITE, ...BETA, /^verification\/ui-catalog\.json$/], sealed: true }
 ];
 // Files no check reads. A change here is reported for review, not verified.
 export const NOT_CHECKED = [/\.(md|markdown)$/, /^(CNAME|\.nojekyll|\.gitignore)$/, /^\.well-known\/assetlinks\.json$/, /^dashboard\/(icon\.png|ticket-flight-board-icon\.svg)$/];

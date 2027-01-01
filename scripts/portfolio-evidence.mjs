@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACTIONS, checkAccessibility, expectedAccessibility } from './portfolio-accessibility.mjs';
+import { ACTIONS, FIELDS, checkAccessibility, expectedAccessibility } from './portfolio-accessibility.mjs';
 import { withoutGitVars } from './git-env.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,7 +59,9 @@ export function formatAxTree(nodes) {
   const visit = (n, depth) => {
     const role = n.role?.value ?? 'unknown', name = n.name?.value ?? '';
     const shown = !n.ignored && role !== 'InlineTextBox';
-    const states = ACTIONS.includes(role) ? ['focusable', 'disabled'].filter(s => n.properties?.find(p => p.name === s)?.value?.value === true) : [];
+    // Chrome reports checked and invalid as text. A field's typed value is never a state.
+    const names = ACTIONS.includes(role) ? ['focusable', 'disabled'] : FIELDS.includes(role) ? ['focusable', 'disabled', 'checked', 'required', 'invalid'] : [];
+    const states = names.filter(s => [true, 'true'].includes(n.properties?.find(p => p.name === s)?.value?.value));
     if (shown) lines.push(`${'  '.repeat(depth)}${role}${name ? ' ' + JSON.stringify(name) : ''}${states.length ? ` [${states.join(' ')}]` : ''}`);
     for (const c of n.childIds ?? []) if (byId.has(c)) visit(byId.get(c), shown ? depth + 1 : depth);
   };

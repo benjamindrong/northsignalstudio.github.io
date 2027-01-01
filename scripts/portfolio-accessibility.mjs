@@ -15,6 +15,35 @@ const VIDEO_CONTROLS = [['button', ['play', 'pause']], ['button', ['mute', 'unmu
 const LANDMARKS = [['header', 'banner', ''], ['nav', 'navigation', 'Main navigation'], ['main', 'main', ''], ['footer', 'contentinfo', '']];
 const WITHOUT_LANDMARKS = ['lifeline.html'];
 export const ACTIONS = ['link', 'button', 'slider', 'DisclosureTriangle'];
+// Form fields, whose checked, required and invalid states are also recorded.
+export const FIELDS = ['textbox', 'checkbox'];
+const FIELD_ROLE = { email: 'textbox', checkbox: 'checkbox' };
+// What the beta page must expose at each checkpoint, by scenario/checkpoint. The
+// page's HTML cannot say this, because its script changes it. `fields` lists the
+// states of each field in page order; null means the fields and the copy button
+// are hidden. Chrome does not expose that a checkbox is required, so the page
+// says so in text (REQUIRED). Each text in `shows` must be exposed; `status` is the whole status
+// message. A beta checkpoint missing from this table fails.
+const signup = (email, agreement, future) => `Product: timerline-android Google Play account email: ${email} I can test for at least 14 days and provide feedback: ${agreement} Email me about future beta tests: ${future} Consent version: 2027-01-01`;
+const ADDRESS = 'northsignalstudio@proton.me', BLANK = '[your Google Play account email]', REQUIRED = 'Your email and the first checkbox are required.';
+const INITIAL = { fields: [['focusable', 'required'], ['focusable'], ['focusable']], shows: [ADDRESS, REQUIRED, signup(BLANK, 'not given', 'no')], status: '' };
+const COMPLETE = { fields: [['focusable', 'required'], ['focusable', 'checked'], ['focusable', 'checked']], shows: [ADDRESS, REQUIRED, signup('tester@example.com', 'yes', 'yes')] };
+export const BETA_STATES = Object.freeze({
+  'beta.links/from-home': INITIAL,
+  'beta.links/from-timerline': INITIAL,
+  'beta.desktop-1440/light': INITIAL,
+  'beta.desktop-1440/dark': INITIAL,
+  'beta.mobile-390/light': INITIAL,
+  'beta.mobile-390/dark': INITIAL,
+  'beta.narrow-320/light': INITIAL,
+  'beta.keyboard/end': INITIAL,
+  'beta.signup/errors': { fields: [['focusable', 'required', 'invalid'], ['focusable', 'invalid'], ['focusable']], shows: [ADDRESS, REQUIRED, signup(BLANK, 'not given', 'no'), 'Enter your Google Play account email.', 'Check this box to take part in the test.'], status: 'Your signup isn’t complete yet. Check the marked fields.' },
+  'beta.signup/complete': { ...COMPLETE, status: 'Your email app should open with your signup. Press send to finish. If it didn’t open, copy the message below.' },
+  'beta.signup/copied': { ...COMPLETE, status: 'Message copied. Paste it into an email to northsignalstudio@proton.me and send it to finish.' },
+  'beta.signup/copy-failed': { ...COMPLETE, status: 'The message couldn’t be copied. Select the text below and copy it yourself.' },
+  'beta.sends-nothing/after-enter': { ...INITIAL, shows: [ADDRESS, REQUIRED, signup('tester@example.com', 'not given', 'no')] },
+  'beta.no-script/static': { fields: null, shows: [ADDRESS, signup(BLANK, '[yes or no]', '[yes or no]')], status: '' }
+});
 // Every link and control must be focusable and not disabled. Chrome disables two
 // kinds of native video control by design: seeking and full screen until the
 // video has loaded (these pages use preload="none"), so they are required in the
@@ -36,9 +65,11 @@ export function expectedAccessibility(html, path) {
     links: [...body.matchAll(/<a(\s[^>]*)>([\s\S]*?)<\/a>/g)].filter(m => attr(m[1], 'href') !== null).map(m => attr(m[1], 'aria-label') ?? squash(imageAlt(m[2]) + ' ' + plain(m[2]))),
     images: tags('img').map(t => attr(t, 'alt')).filter(alt => alt !== ''),
     videos: tags('video').map(t => attr(t, 'aria-label')),
+    fields: tags('input').map(t => ({ role: FIELD_ROLE[attr(t, 'type')] ?? fail(`Page has an unsupported field: ${path}`), name: plain(new RegExp(`<label for="${attr(t, 'id')}">([\\s\\S]*?)</label>`).exec(body)?.[1] ?? '') })),
+    buttons: [...body.matchAll(/<button(?:\s[^>]*)?>([\s\S]*?)<\/button>/g)].map(m => plain(m[1])),
     disclosures: [...body.matchAll(/<summary[^>]*>([\s\S]*?)<\/summary>/g)].map(m => plain(m[1]))
   };
-  for (const [kind, names] of Object.entries(expected)) if (Array.isArray(names) && kind !== 'landmarks' && names.some(n => !n)) fail(`Page has an unnamed ${kind.slice(0, -1)}`);
+  for (const [kind, names] of Object.entries(expected)) if (Array.isArray(names) && kind !== 'landmarks' && names.some(n => !(n?.name ?? n))) fail(`Page has an unnamed ${kind.slice(0, -1)}`);
   const present = LANDMARKS.flatMap(([tag, role]) => tags(tag).map(t => ({ role, name: attr(t, 'aria-label') ?? '' })));
   if (JSON.stringify(present) !== JSON.stringify(expected.landmarks)) fail(`Page does not have exactly its required landmarks: ${path}`);
   if (!expected.title || !expected.headings.length || !expected.links.length) fail('Page has no title, headings or links to verify');
@@ -71,6 +102,9 @@ export function checkAccessibility(text, expected, scenario, checkpoint) {
   same('image', names('image'), expected.images);
   same('video', names('Video'), expected.videos);
   same('disclosure', names('DisclosureTriangle'), expected.disclosures);
+  const state = expected.fields.length ? BETA_STATES[where] ?? fail(`No expected field states for ${where}`) : { fields: [] };
+  const fields = state.fields ? expected.fields.map((f, i) => `${f.role} ${f.name} [${state.fields[i].join(' ')}]`) : [];
+  same('field', nodes.filter(n => FIELDS.includes(n.role)).map(n => `${n.role} ${n.name} [${n.states.join(' ')}]`), fields);
   for (const [i, n] of nodes.entries()) {
     if (ACTIONS.includes(n.role)) {
       const control = `${n.role} ${n.name}`;
@@ -81,4 +115,10 @@ export function checkAccessibility(text, expected, scenario, checkpoint) {
     const end = nodes.findIndex((x, k) => k > i && x.depth <= n.depth), controls = nodes.slice(i + 1, end < 0 ? undefined : end);
     for (const [role, accepted] of VIDEO_CONTROLS) if (!controls.some(c => c.role === role && accepted.includes(c.name))) fail(`Video ${JSON.stringify(n.name)} has no ${accepted[0]} ${role} at ${where}`);
   }
+  if (!expected.fields.length) return;
+  same('button', names('button'), state.fields ? expected.buttons : []);
+  const exposed = nodes.filter(n => n.role === 'StaticText').map(n => n.name);
+  for (const text of state.shows) if (!exposed.includes(text)) fail(`Accessible text ${JSON.stringify(text)} is missing at ${where}`);
+  const at = nodes.findIndex(n => n.role === 'status'), end = nodes.findIndex((n, k) => k > at && n.depth <= nodes[at]?.depth);
+  same('status message', [at < 0 ? '' : nodes.slice(at + 1, end < 0 ? undefined : end).filter(n => n.role === 'StaticText').map(n => n.name).join(' ')], [state.status]);
 }

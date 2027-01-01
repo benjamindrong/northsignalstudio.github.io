@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { AX_HEADER, EvidenceRun, candidateIdentity, checkRunDir, formatAxTree, newRunId, pageFile, validateEvidence } from './portfolio-evidence.mjs';
-import { ACTIONS, checkAccessibility, expectedAccessibility } from './portfolio-accessibility.mjs';
+import { ACTIONS, BETA_STATES, FIELDS, checkAccessibility, expectedAccessibility } from './portfolio-accessibility.mjs';
 import { withoutGitVars } from './git-env.mjs';
 import { SCENARIOS, SOURCE } from './test-portfolio-browser.mjs';
 
@@ -21,24 +21,32 @@ const tmp = mkdtempSync(join(tmpdir(), 'portfolio-evidence-tests-'));
 const work = join(tmp, 'Evidence', catalog.evidence.project, 'NORD-4');
 mkdirSync(work, { recursive: true });
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRxoAAAAASUVORK5CYII=', 'base64');
-// DevTools-shaped nodes exposing exactly what a page requires.
-function axNodes(expected) {
+// DevTools-shaped nodes exposing exactly what a page requires at a checkpoint.
+function axNodes(expected, state) {
   const nodes = [];
   const add = (parent, role, name = '') => { const id = String(nodes.length + 1); nodes.push({ nodeId: id, parentId: parent ?? undefined, role: { value: role }, name: { value: name }, childIds: [], properties: ACTIONS.includes(role) ? [{ name: 'focusable', value: { value: true } }] : [] }); if (parent) nodes[parent - 1].childIds.push(id); return id; };
   const top = add(null, 'RootWebArea', expected.title);
   for (const l of expected.landmarks) add(top, l.role, l.name);
   for (const [role, names] of [['region', expected.regions], ['heading', expected.headings], ['link', expected.links], ['image', expected.images], ['DisclosureTriangle', expected.disclosures]]) for (const name of names) add(top, role, name);
   for (const name of expected.videos) { const v = add(top, 'Video', name); for (const [role, label] of [['button', 'play'], ['button', 'mute'], ['button', 'enter full screen'], ['slider', 'video time scrubber']]) add(v, role, label); }
+  if (!state) return nodes;
+  for (const text of state.shows) add(top, 'StaticText', text);
+  const status = add(top, 'status'); if (state.status) add(status, 'StaticText', state.status);
+  if (!state.fields) return nodes;
+  for (const name of expected.buttons) add(top, 'button', name);
+  // Chrome reports checked and invalid as text, and every other state as a boolean.
+  for (const [i, f] of expected.fields.entries()) { const id = add(top, f.role, f.name); nodes[id - 1].properties = ['focusable', 'disabled', 'checked', 'required', 'invalid'].map(name => { const on = state.fields[i].includes(name); return { name, value: { value: ['checked', 'invalid'].includes(name) ? String(on) : on } }; }); }
   return nodes;
 }
 const expectedAt = Object.fromEntries([...new Set(catalog.scenarios.flatMap(s => s.checkpoints.map(c => c.route)))].map(r => [r, expectedAccessibility(git('show', `${candidate.commit}:${pageFile(r)}`).toString(), pageFile(r))]));
 const axAt = Object.fromEntries(Object.entries(expectedAt).map(([r, e]) => [r, formatAxTree(axNodes(e))]));
+const axFor = (s, c) => BETA_STATES[`${s.id}/${c.id}`] ? formatAxTree(axNodes(expectedAt[c.route], BETA_STATES[`${s.id}/${c.id}`])) : axAt[c.route];
 let n = 0;
 function makeRun(scenarioFilter = () => true) {
   const dir = join(work, newRunId(new Date(Date.UTC(2026, 11, 24, 0, 0, n++))));
   const run = new EvidenceRun(dir, catalog, { candidate, verifier: { commit: candidate.commit, source_sha256: sourceHash, catalog_sha256: sha(Buffer.from(JSON.stringify(catalog))) }, command: ['node', SOURCE, dir], browser: { product: 'Chrome/fixture' } });
   for (const s of catalog.scenarios.filter(s => s.source === SOURCE).filter(scenarioFilter)) {
-    run.scenarios.push({ id: s.id, result: 'PASS', checkpoints: s.checkpoints.map(c => run.checkpoint(s, c, png, axAt[c.route])) });
+    run.scenarios.push({ id: s.id, result: 'PASS', checkpoints: s.checkpoints.map(c => run.checkpoint(s, c, png, axFor(s, c))) });
   }
   run.seal('PASS', 'fixture log\n');
   return dir;
@@ -122,6 +130,32 @@ try {
     }
     // Trees recorded before control state was captured cannot prove any of this.
     const old = makeRun(); editTree(old, '/', t => t.replace(AX_HEADER, '# accessibility-tree v1')); assert.throws(() => check(old), /Invalid accessibility evidence/);
+  });
+  test('beta signup trees with a wrong field, message, status, link or button are rejected', () => {
+    const attempt = (key, from, to, reason) => { const [scenario, id] = key.split('/'), s = catalog.scenarios.find(s => s.id === scenario), c = s.checkpoints.find(c => c.id === id), good = axFor(s, c), bad = good.replace(from, to); assert.notEqual(bad, good, `${key}: ${from}`); checkAccessibility(good, expectedAt['/beta/'], scenario, id); assert.throws(() => checkAccessibility(bad, expectedAt['/beta/'], scenario, id), reason, `${key}: ${from}`); };
+    const email = 'textbox "Google Play account email"', agreement = 'checkbox "I can participate in the Android test for at least 14 days and provide feedback."', future = 'checkbox "Email me about future North Signal Studio beta tests."', field = /field mismatch/;
+    for (const [key, from, to, reason] of [
+      ['beta.keyboard/end', email, 'textbox', field], ['beta.keyboard/end', agreement, 'checkbox', field],
+      ['beta.keyboard/end', `${email} [focusable required]`, `${email} [focusable]`, field], ['beta.keyboard/end', `${email} [focusable required]`, `${email} [disabled required]`, field],
+      ['beta.keyboard/end', `${future} [focusable]`, `${future} [focusable checked]`, field], ['beta.signup/complete', `${agreement} [focusable checked]`, `${agreement} [focusable]`, field],
+      ['beta.signup/errors', `${email} [focusable required invalid]`, `${email} [focusable required]`, field], ['beta.signup/errors', /^ *StaticText "Check this box.*\n/m, '', /Accessible text .* is missing/],
+      ['beta.no-script/static', /$/, `  ${email} [focusable required]\n`, field], ['beta.no-script/static', /$/, '  button "Copy message" [focusable]\n', /button mismatch/],
+      ['beta.keyboard/end', /^ *StaticText "Your email and.*\n/m, '', /Accessible text .* is missing/],
+      ['beta.keyboard/end', /^ *button "Copy message".*\n/m, '', /button mismatch/], ['beta.no-script/static', /^ *link "Sign up by email".*\n/m, '', /link mismatch/],
+      ['beta.signup/copy-failed', /^ *StaticText "northsignalstudio@proton\.me"\n/m, '', /Accessible text .* is missing/], ['beta.signup/complete', 'provide feedback: yes', 'provide feedback: not given', /Accessible text .* is missing/],
+      ['beta.signup/copied', /^ *StaticText "Message copied.*\n/m, '', /status message mismatch/], ['beta.signup/copied', /^ *status\n/m, '  generic\n', /status message mismatch/]
+    ]) attempt(key, from, to, reason);
+    assert.throws(() => checkAccessibility(axFor({ id: 'beta.keyboard' }, { id: 'end', route: '/beta/' }), expectedAt['/beta/'], 'beta.keyboard', 'unlisted'), /No expected field states for beta\.keyboard\/unlisted/);
+    assert.throws(() => checkAccessibility(axAt['/'] + `  ${email} [focusable]\n`, expectedAt['/'], 'portfolio.desktop-1440', 'home'), field);
+    // The validator repeats this on sealed trees.
+    const sealed = makeRun(); editTree(sealed, '/beta/', t => t.replace(`${email} [focusable required]`, `${email} [focusable]`), 'beta.keyboard'); assert.throws(() => check(sealed), field);
+    assert.deepEqual(Object.keys(BETA_STATES).sort(), catalog.scenarios.filter(s => s.id.startsWith('beta.')).flatMap(s => s.checkpoints.map(c => `${s.id}/${c.id}`)).sort());
+  });
+  test('field states are recorded only for fields, and never a typed value', () => {
+    const node = role => [{ nodeId: '1', role: { value: role }, name: { value: 'x' }, value: { value: 'typed@example.com' }, childIds: [], properties: [['focusable', true], ['required', true], ['checked', 'true'], ['invalid', 'false']].map(([name, value]) => ({ name, value: { value } })) }];
+    for (const role of ACTIONS) assert.equal(formatAxTree(node(role)), `${AX_HEADER}\n${role} "x" [focusable]\n`);
+    for (const role of FIELDS) assert.equal(formatAxTree(node(role)), `${AX_HEADER}\n${role} "x" [focusable checked required]\n`);
+    assert.equal(formatAxTree(node('heading')), `${AX_HEADER}\nheading "x"\n`);
   });
   test('a page that lost, renamed or repeated a landmark cannot define an expectation', () => {
     for (const route of Object.keys(expectedAt).filter(r => r !== '/lifeline.html')) {

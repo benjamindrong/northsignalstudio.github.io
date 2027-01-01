@@ -1,0 +1,54 @@
+# Beta testing: owner checklist
+
+How North Signal Studio handles volunteers who sign up at `/beta/`. Timerline for Android is the only campaign. Keep tester records, signup emails and credentials out of this repository, public files and test evidence.
+
+## Before launch
+
+1. **Mailbox.** Using only accounts you control, send a complete signup from at least two outside email services: one with the email link, one by copying the message. Confirm both arrive readable, and note whether they land in the inbox or spam. Reply to each and confirm the reply arrives. Confirm two-factor authentication is on for the studio mailbox.
+2. **Retention.** Approve how long each kind of record is kept. The periods in `privacy.html` must match:
+
+   | Record | Kept for |
+   | --- | --- |
+   | Declined, withdrawn or unanswered requests | 30 days after the last message |
+   | Testers and feedback | 90 days after the test ends |
+   | Future invitation list | Until withdrawn, or 24 months after the last invitation |
+
+3. **Deletion.** Delete one synthetic signup, including a withdrawal, from the inbox, spam, sent replies, trash and any private record. Keep only redacted proof. Proton may hold its own backups for a time; do not promise otherwise.
+4. **Google Play.** Re-check the [production access requirements](https://support.google.com/googleplay/android-developer/answer/14151465) and the [closed test setup](https://support.google.com/googleplay/android-developer/answer/9845334).
+
+## Every day during the campaign
+
+Check the inbox and the spam folder, and rescue genuine requests. Reply to every genuine request: the page cannot confirm that an email arrived.
+
+## Screen every request before enrolling anyone
+
+1. The email is complete and plausible as a Google Play account address. If it differs from the sending address, confirm it with the applicant.
+2. The 14-day participation and feedback agreement is clearly given. If it is missing or unclear, ask by email and wait for a clear yes.
+3. The product is `timerline-android`, and there are no signs of spam. Do not open unexpected links or attachments.
+4. It is not a duplicate. Match by Play email and use the latest clear answer. Do not merge different Google accounts.
+5. Future invitations count only if the applicant chose them. Missing means no.
+6. Record the result privately as accepted, waiting for applicant, or declined, with the date.
+
+Add only accepted applicants to the Play Console list. For each, keep only: signup date, agreement, consent version and future choice, screening result, invitation, confirmed opt-in, feedback and withdrawal. Delete expired records on schedule.
+
+## Recruit and run the test
+
+1. Aim for about 20–25 genuine volunteers. Confirm that each is available.
+2. Add accepted applicants to the closed-testing email list, then send the official opt-in link and short guidance. Write to people individually; never show one applicant's address to another.
+3. Ask testers to install Timerline, use its main features, report issues and stay opted in.
+4. Send a check-in and a short feedback request about a week in.
+5. Watch Play Console. It is the only authority for at least 12 testers opted in for 14 continuous days. Staggered starts count only when at least 12 of those periods overlap enough. Opting out restarts that tester's count. Replace anyone who drops out.
+
+A signup is not an enrollment, an enrollment is not an opt-in, and none of them proves the Google Play requirement is met. Never claim it from signup counts.
+
+## Withdrawals
+
+Act on them promptly: remove the person from the Play Console list and from future invitations, confirm by reply, and delete their records on schedule.
+
+## Close recruitment
+
+Publish a reviewed change that removes the home page and Timerline links and replaces the signup on `/beta/` with a closed notice. The home page change needs the portfolio approvals renewed. Keep answering requests that still arrive, because copied messages and open pages keep working.
+
+## Changing the page
+
+If the wording of either checkbox changes, update `CONSENT_VERSION` in `beta/beta.js`, the fill-in message in `beta/index.html`, and the expected messages in `scripts/portfolio-accessibility.mjs`. The tests fail if they disagree.
