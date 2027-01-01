@@ -62,5 +62,7 @@ test('the privacy policy and owner checklist state the same retention periods', 
   const section = /<h2 id="beta-testing">[\s\S]*?(?=<h2)/.exec(privacy)[0];
   for (const text of ['Google Play account email', 'Proton', 'Google Play Console', `mailto:${STUDIO}`]) assert.ok(section.includes(text), text);
   for (const period of ['30 days after the last message', '90 days after the test ends', '24 months after the last invitation']) { assert.ok(section.includes(period), period); assert.ok(checklist.includes(period), period); }
+  assert.ok(section.includes('If you withdraw, you are removed from future invitations immediately.'));
+  assert.match(checklist, /## Withdrawals[\s\S]*Remove the person from future invitations immediately\./);
 });
 console.log(`PASS: ${tests} beta signup test groups`);

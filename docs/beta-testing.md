@@ -5,7 +5,7 @@ How North Signal Studio handles volunteers who sign up at `/beta/`. Timerline fo
 ## Before launch
 
 1. **Mailbox.** Using only accounts you control, send a complete signup from at least two outside email services: one with the email link, one by copying the message. Confirm both arrive readable, and note whether they land in the inbox or spam. Reply to each and confirm the reply arrives. Confirm two-factor authentication is on for the studio mailbox.
-2. **Retention.** Approve how long each kind of record is kept. The periods in `privacy.html` must match:
+2. **Retention.** The owner approved these periods on 2027-01-01. `privacy.html` states the same ones; changing either needs new approval:
 
    | Record | Kept for |
    | --- | --- |
@@ -43,7 +43,12 @@ A signup is not an enrollment, an enrollment is not an opt-in, and none of them 
 
 ## Withdrawals
 
-Act on them promptly: remove the person from the Play Console list and from future invitations, confirm by reply, and delete their records on schedule.
+As soon as you read a withdrawal, before replying:
+
+1. Remove the person from future invitations immediately. The 30-day retention period never delays this.
+2. If they are leaving the current test, remove them from the Play Console list.
+
+Then confirm by reply. Keep the withdrawal emails for 30 days after the last message, only as a record of the request, then delete them. Never use them to contact the person again.
 
 ## Close recruitment
 
