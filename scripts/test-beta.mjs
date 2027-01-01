@@ -58,18 +58,31 @@ test('the page makes no availability claim and asks for nothing else', () => {
   assert.doesNotMatch(html, /Request Beta Access|TestFlight|available (?:now|on)|download|your name|device model|password/i);
   assert.match(html, /Signing up is a request to join\./);
 });
+// The owner approved these rules. Change them here only with new approval, and check the
+// rest of the checklist by hand for anything that contradicts them.
+const WITHDRAWALS = `As soon as you read a withdrawal, before replying:
+
+1. Remove the person from future invitations immediately. The 30-day retention period never delays this.
+2. If they are leaving the current test, remove them from the Play Console list.
+
+Then confirm by reply. Keep the withdrawal emails for 30 days after the last message, only as a record of the request, then delete them. Never use them to contact the person again.
+
+If they left the current test, delete their tester records and feedback 30 days after the last message too.`;
+const DELETION = `If someone asks for their information to be deleted, do it as soon as you read the request. No retention period applies.
+
+1. Remove them from future invitations and the Play Console list.
+2. Delete their entry and feedback from your private records.
+3. Delete their other emails from the inbox, spam and sent mail, then from trash. Keep only the deletion request for now.
+4. Reply to the request with a short confirmation. Then delete the request and the confirmation from the inbox, spam and sent mail, then from trash.
+5. Search for both their Play email and their sending address. Nothing should be left.`;
 test('the privacy policy and owner checklist state the same retention periods', () => {
   const section = /<h2 id="beta-testing">[\s\S]*?(?=<h2)/.exec(privacy)[0];
   for (const text of ['Google Play account email', 'Proton', 'Google Play Console', `mailto:${STUDIO}`]) assert.ok(section.includes(text), text);
   for (const period of ['30 days after the last message', '90 days after the test ends', '30 days after the last message if you leave the test early', '24 months after the last invitation']) { assert.ok(section.includes(period), period); if (!period.includes('leave')) assert.ok(checklist.includes(period), period); }
   assert.match(checklist, /\| Testers who leave the test early, and their feedback \| 30 days after the last message \|/);
   assert.ok(section.includes('If you withdraw, you are removed from future invitations immediately.'));
-  const steps = heading => new RegExp(`## ${heading}\\n([\\s\\S]*?)(?=\\n## )`).exec(checklist)[1], withdrawals = steps('Withdrawals'), deletion = steps('Deletion requests');
-  assert.match(withdrawals, /\n1\. Remove the person from future invitations immediately\./);
-  // The policy promises this without exception, so the checklist may not add one.
-  assert.doesNotMatch(withdrawals, /\b(?:unless|except|still wants?|stays?|remains?|keep (?:them|the person))\b/i);
+  const steps = heading => new RegExp(`\\n## ${heading}\\n\\n([\\s\\S]*?)\\n\\n## `).exec(checklist)[1];
+  assert.equal(steps('Withdrawals'), WITHDRAWALS); assert.equal(steps('Deletion requests'), DELETION);
   assert.ok(section.includes('ask for your information to be deleted'));
-  assert.match(deletion, /do it as soon as you read the request\. No retention period applies\./);
-  assert.deepEqual(deletion.match(/^\d\. .*$/gm).map(s => [/future invitations and the Play Console list/, /private records/, /other emails from the inbox, spam and sent mail, then from trash\. Keep only the deletion request/, /Reply to the request.*Then delete the request and the confirmation from the inbox, spam and sent mail, then from trash/, /Nothing should be left/].findIndex(r => r.test(s))), [0, 1, 2, 3, 4]);
 });
 console.log(`PASS: ${tests} beta signup test groups`);
