@@ -11,9 +11,10 @@ How North Signal Studio handles volunteers who sign up at `/beta/`. Timerline fo
    | --- | --- |
    | Declined, withdrawn or unanswered requests | 30 days after the last message |
    | Testers and feedback | 90 days after the test ends |
+   | Testers who leave the test early, and their feedback | 30 days after the last message |
    | Future invitation list | Until withdrawn, or 24 months after the last invitation |
 
-3. **Deletion.** Delete one synthetic signup, including a withdrawal, from the inbox, spam, sent replies, trash and any private record. Keep only redacted proof. Proton may hold its own backups for a time; do not promise otherwise.
+3. **Deletion.** Practice a withdrawal and a deletion request with synthetic signups, following the steps below. Keep only redacted proof. Proton may hold its own backups for a time; do not promise otherwise.
 4. **Google Play.** Re-check the [production access requirements](https://support.google.com/googleplay/android-developer/answer/14151465) and the [closed test setup](https://support.google.com/googleplay/android-developer/answer/9845334).
 
 ## Every day during the campaign
@@ -49,6 +50,18 @@ As soon as you read a withdrawal, before replying:
 2. If they are leaving the current test, remove them from the Play Console list.
 
 Then confirm by reply. Keep the withdrawal emails for 30 days after the last message, only as a record of the request, then delete them. Never use them to contact the person again.
+
+Someone who leaves the current test but still wants future invitations stays on that list. Delete their other records 30 days after the last message.
+
+## Deletion requests
+
+If someone asks for their information to be deleted, do it as soon as you read the request. No retention period applies.
+
+1. Remove them from future invitations and the Play Console list.
+2. Delete their entry and feedback from your private records.
+3. Delete their emails from the inbox, spam and sent mail, then from trash.
+4. Send a short confirmation, then delete the request and the confirmation the same way.
+5. Search for both their Play email and their sending address. Nothing should be left.
 
 ## Close recruitment
 

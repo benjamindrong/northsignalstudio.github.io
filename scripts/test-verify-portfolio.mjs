@@ -28,6 +28,10 @@ test('a beta page or privacy policy change selects the beta tests and the browse
     assert.deepEqual(reuseBlockers(environment, [f], environment), [`${f} changed since that run`]);
   }
 });
+test('a beta checklist change selects only the beta tests and keeps browser evidence', () => {
+  assert.deepEqual(selected('docs/beta-testing.md'), ['scripts/test-beta.mjs']); assert.deepEqual(unclassified(['docs/beta-testing.md']), []);
+  assert.deepEqual(reuseBlockers(environment, ['docs/beta-testing.md'], environment), []);
+});
 test('a hook change selects no browser', () => { const s = selected('scripts/pre-push'); assert.ok(s.includes('scripts/test-git-hooks.mjs')); for (const c of [PORTFOLIO_BROWSER, ...DASHBOARD_BROWSER]) assert.ok(!s.includes(c)); });
 test('imported modules count as inputs', () => { for (const f of ['scripts/portfolio-accessibility.mjs', 'scripts/portfolio-approvals.mjs', 'scripts/git-env.mjs']) assert.ok(sources(PORTFOLIO_BROWSER).has(f), f); assert.ok(selected('scripts/portfolio-approvals.mjs').includes('scripts/portfolio-inventory.mjs')); });
 test('every tracked file is classified, and a new unknown one is reported', () => { assert.deepEqual(unclassified(tracked), []); assert.deepEqual(unclassified(['new-area/file.bin']), ['new-area/file.bin']); });

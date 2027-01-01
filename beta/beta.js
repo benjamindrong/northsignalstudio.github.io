@@ -77,9 +77,10 @@ function start() {
     return false;
   };
   for (const field of [email, agreement, future]) for (const type of ['input', 'change']) field.addEventListener(type, edited);
-  send.addEventListener('click', event => {
-    if (!complete()) event.preventDefault(); else say(STATUS.opened);
-  });
+  const open = event => { if (!complete()) event.preventDefault(); else say(STATUS.opened); };
+  send.addEventListener('click', open);
+  // A middle click also follows the link, but is not a click event.
+  send.addEventListener('auxclick', event => { if (event.button === 1) open(event); });
   copy.addEventListener('click', async () => {
     if (!complete()) return;
     try { await navigator.clipboard.writeText($('message').textContent); say(STATUS.copied); } catch { say(STATUS.copyFailed); }

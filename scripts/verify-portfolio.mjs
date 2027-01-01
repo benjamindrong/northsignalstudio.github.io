@@ -24,6 +24,8 @@ import { SOURCE as BROWSER } from './test-portfolio-browser.mjs';
 
 const SITE = [/^(index|lifeline)\.html$/, /^(timerline|myram|runline|farmline|homepage-dashboard)\/index\.html$/, /^portfolio\//, /^assets\/(studio-theme\.css$|apps\/|portfolio-media\/)/, /^icon\.png$/, /^scripts\/portfolio-content\.json$/];
 const BETA = [/^beta\//, /^privacy\.html$/];
+// The beta tests compare the owner's checklist with the privacy policy.
+const BETA_CHECKLIST = /^docs\/beta-testing\.md$/;
 const HTML = /\.html$/, DASHBOARD = /^dashboard\/(index\.html|display\.html|theme\.css|[^/]+\.js)$/, WORKFLOWS = /^\.github\/workflows\//;
 const HARNESS = /^scripts\/test-(dashboard-work-items-browser(-ci)?|benchmark-review-disclosure-browser)\.py$/;
 // Each check's command and the files it reads. Its own source and the modules
@@ -33,7 +35,7 @@ export const CHECKS = [
   { run: ['scripts/test-git-hooks.mjs'], inputs: [/^scripts\/(pre-push|setup-git-hooks\.mjs)$/, /^\.githooks\//] },
   { run: ['scripts/test-portfolio.mjs'], inputs: SITE },
   { run: ['scripts/test-portfolio-showcase.mjs'], inputs: SITE },
-  { run: ['scripts/test-beta.mjs'], inputs: BETA },
+  { run: ['scripts/test-beta.mjs'], inputs: [...BETA, BETA_CHECKLIST] },
   { run: ['scripts/portfolio.mjs', '--check'], inputs: SITE },
   { run: ['scripts/portfolio-published.mjs'], inputs: SITE },
   { run: ['scripts/test-portfolio-inventory.mjs'], inputs: [] },
@@ -65,7 +67,7 @@ export const CHECKS = [
   { run: [BROWSER], inputs: [...SITE, ...BETA, /^verification\/ui-catalog\.json$/], sealed: true }
 ];
 // Files no check reads. A change here is reported for review, not verified.
-export const NOT_CHECKED = [/\.(md|markdown)$/, /^(CNAME|\.nojekyll|\.gitignore)$/, /^\.well-known\/assetlinks\.json$/, /^dashboard\/(icon\.png|ticket-flight-board-icon\.svg)$/];
+export const NOT_CHECKED = [/^(?!docs\/beta-testing\.md$).*\.(md|markdown)$/, /^(CNAME|\.nojekyll|\.gitignore)$/, /^\.well-known\/assetlinks\.json$/, /^dashboard\/(icon\.png|ticket-flight-board-icon\.svg)$/];
 
 // A script, every local module it imports, and every file those name literally.
 export function sources(script, root = ROOT, seen = new Set()) {

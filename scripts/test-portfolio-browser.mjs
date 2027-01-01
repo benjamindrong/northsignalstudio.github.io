@@ -139,9 +139,9 @@ async function main() {
     };
     const checkpointFor = (s, route) => s.checkpoints.find(c => c.route === route);
     // --- Beta signup page ---
-    const click = async selector => {
+    const click = async (selector, button = 'left') => {
       const at = await evalJS(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getClientRects()[0];return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-      for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+      for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, ...at, button, clickCount: 1 });
     };
     const colorScheme = value => call('Emulation.setEmulatedMedia', { features: value ? [{ name: 'prefers-color-scheme', value }] : [] });
     // Opens the page with a listener that runs after the page's own. It records
@@ -149,7 +149,7 @@ async function main() {
     // app opens.
     const openBeta = async () => {
       await navigate(BETA);
-      await evalJS(`(()=>{window.mail=[];window.blocked=[];addEventListener('click',e=>{const a=e.target.closest('a[href^="mailto:"]');if(a){window.mail.push({cancelled:e.defaultPrevented,href:a.href});e.preventDefault()}});document.addEventListener('securitypolicyviolation',e=>window.blocked.push(e.effectiveDirective))})()`);
+      await evalJS(`(()=>{window.mail=[];window.blocked=[];for(const type of ['click','auxclick'])addEventListener(type,e=>{const a=e.target.closest('a[href^="mailto:"]');if(a){window.mail.push({cancelled:e.defaultPrevented,href:a.href});e.preventDefault()}});document.addEventListener('securitypolicyviolation',e=>window.blocked.push(e.effectiveDirective))})()`);
     };
     const layout = async where => {
       assert.equal(await evalJS('document.querySelectorAll("h1").length'), 1, where);
@@ -307,6 +307,8 @@ async function main() {
           for (const control of ['#copy', '#send']) { await click(control); assert.equal(await evalJS('document.activeElement.id'), 'email', control); assert.match(await status(), /isn’t complete yet/, control); }
           assert.deepEqual(await evalJS('window.mail.map(m=>m.cancelled)'), [true], 'An incomplete signup must not open the message');
           record.checkpoints.push(await capture(scenario, at('errors')));
+          await openBeta(); await click('#send', 'middle');
+          assert.deepEqual(await evalJS('[window.mail.map(m=>m.cancelled),document.activeElement.id]'), [[true], 'email'], 'A middle click must not open an incomplete message');
           await click('#email'); await call('Input.insertText', { text: 'tester@' }); await click('#agreement'); await click('#send');
           assert.deepEqual(await evalJS('[window.mail.at(-1).cancelled,document.getElementById("email").getAttribute("aria-invalid"),document.getElementById("agreement").getAttribute("aria-invalid")]'), [true, 'true', 'false'], 'Partial email');
           await openBeta(); await fill(); await click('#send');
@@ -314,6 +316,7 @@ async function main() {
           const filled = ['Google Play account email: tester@example.com', 'I can test for at least 14 days and provide feedback: yes', 'Email me about future beta tests: yes'];
           await draft(filled, 'complete');
           record.checkpoints.push(await capture(scenario, at('complete')));
+          await click('#send', 'middle'); assert.deepEqual(await evalJS('window.mail.map(m=>m.cancelled)'), [false, false], 'A middle click opens a complete message');
           const permission = (name, setting) => send('Browser.setPermission', { permission: { name, ...(name === 'clipboard-write' ? { allowWithoutSanitization: false } : {}) }, setting, origin: base });
           for (const name of ['clipboard-write', 'clipboard-read']) await permission(name, 'granted');
           await click('#copy'); await until('/^Message copied/.test(document.getElementById("status").textContent)', 'copy');
